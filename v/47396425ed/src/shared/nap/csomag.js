@@ -1,6 +1,8 @@
 // src/shared/nap/csomag.js
 // A MENTÉS DÖNTÉSEI – hálózat és képernyő nélkül: mi mehet fel, milyen áron, és mit jelent a szerver válasza.
 // A gépi párja: `nap_szerkeszto._ment` + `supabase_szinkron._fel`.
+import { alvAllas, azonosResz } from "./ki_csinalta.js";
+import { beirtResz, reszben } from "./osszegek.js";
 import { ujjlenyomat, uresNap } from "./ujjlenyomat.js";
 
 /** Napi tétel-sor. A NAPON már szereplő tétel a régi árát tartja, új sor a mai árat kapja. */
@@ -69,14 +71,24 @@ function belyeg(latott, most) {
   return new Date(Number.isNaN(elozo) ? most.getTime() : Math.max(most.getTime(), elozo + 1000)).toISOString();
 }
 
+/** A részben kiadott tételek napi értékei közül az, ami a szerver FRISS tételén még nem így áll. */
+function alvKuldendo(alv, tetelek, datum) {
+  const friss = new Map(tetelek.map((t) => [t.id, t]));
+  return Object.fromEntries(Object.entries(alv).filter(([id, v]) => friss.has(id) && reszben(friss.get(id)) && !azonosResz(v, beirtResz(friss.get(id), datum))));
+}
+
+/** A mentő függvény: a cég részével együtt csak a `nap_ir_alv` (sql/39) tud menteni, egy tranzakcióban. */
+export const mentoNeve = (parameterek) => (parameterek.p_alv ? "nap_ir_alv" : "nap_ir");
+
 /**
  * A `nap_ir` paraméterei, vagy az ok, amiért nem mentünk:
  *   valtozatlan – nincs mit menteni · ures – az üres napot a gépek TÖRLÉSNEK vennék · hianyos_tetel – olyan tétel,
  *   aminek nem ismerjük a nevét: az ujjlenyomat hamis lenne, ezért az egész nap marad · torolt_tetel – új sor közben
  *   törölt tételre · hibas_szam – elírt szám, semmi nem megy fel · azonos_tetel – két sort a gép nem tudna szétválasztani (ld. `osszeeso`).
- * `olvasott`: a `napOlvas` eredménye FRISS tételekkel (`mentesreKeszit`), `uj`: a szerkesztett nap ugyanabban az alakban.
+ * `olvasott`: a `napOlvas` eredménye FRISS tételekkel (`mentesreKeszit`), `uj`: a szerkesztett nap ugyanabban az alakban,
+ * `alv`: a cégek aznapi része (`alvValtozas`), `olvasott.alvLatott`: ugyanez megnyitáskor (`alvAllas`), kikapcsolt választásnál null; ha csak ez változott, a nap ujjlenyomata ugyanaz marad, a bélyege új.
  */
-export async function mentesiCsomag({ munka, datum, olvasott, uj: szerkesztett, kiNev, most = new Date() }) {
+export async function mentesiCsomag({ munka, datum, olvasott, uj: szerkesztett, alv = {}, kiNev, most = new Date() }) {
   const { fejlec, nap: eredeti, nevek, koltsegvetes } = olvasott;
   if (hibasSzam(szerkesztett)) return { ok: false, ok_kod: "hibas_szam" };
   const uj = tisztitott(szerkesztett, eredeti);
@@ -85,7 +97,11 @@ export async function mentesiCsomag({ munka, datum, olvasott, uj: szerkesztett, 
   const hasznalhato = new Set([...koltsegvetes.map((t) => t.id), ...eredeti.tetelek.map((r) => r.tetel_id)]);
   if (uj.tetelek.some((r) => !hasznalhato.has(r.tetel_id))) return { ok: false, ok_kod: "torolt_tetel" };
   const [regiUjj, ujj] = [await ujjlenyomat(eredeti, nevek), await ujjlenyomat(uj, nevek)];
-  if (regiUjj === ujj) return { ok: false, ok_kod: "valtozatlan" };
+  const kiadott = alvKuldendo(alv, olvasott.tetelek ?? [], datum), vanAlv = Object.keys(kiadott).length > 0;
+  if (regiUjj === ujj && !vanAlv) return { ok: false, ok_kod: "valtozatlan" };
+  // A cégek részét a nap bélyege nem védi, mert a gép külön írja: a szerver a megnyitáskor látott értéket is összeveti.
+  const napi = new Set([...uj.tetelek, ...eredeti.tetelek].map((r) => r.tetel_id)), frissek = alvAllas(olvasott.tetelek ?? [], datum);
+  const latott = Object.fromEntries(Object.entries(olvasott.alvLatott ?? {}).filter(([id]) => id in frissek && (napi.has(id) || id in kiadott)));
   if (osszeeso(uj.tetelek, nevek, koltsegvetes)) return { ok: false, ok_kod: "azonos_tetel" };
   return {
     ok: true,
@@ -100,7 +116,7 @@ export async function mentesiCsomag({ munka, datum, olvasott, uj: szerkesztett, 
         ({ egyseg, nev, kategoria_id, megnevezes, ora })),
       p_naplo: [{ idopont: most.toISOString(), ki_nev: kiNev,
         esemeny: uresNap(eredeti) ? "Rögzítette a napot" : "Módosította a napot" }],
-      p_torles: false, p_ki_nev: kiNev,
+      p_torles: false, p_ki_nev: kiNev, ...(Object.keys(latott).length > 0 && { p_alv: kiadott, p_alv_latott: latott }),
     },
   };
 }

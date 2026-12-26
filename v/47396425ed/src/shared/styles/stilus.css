@@ -4,6 +4,8 @@
   --hatter: #F7F8FA; --lap: #fff; --vonal: #E5E7EB; --keret: #9CA3AF;
   --szoveg: #111827; --halvany: #5B6472; --nyereseg: #047857; --veszteseg: #DC2626;
   --figy-hatter: #FEF3C7; --figy-szoveg: #7C3A0A; --fokusz: #2563EB;
+  /* a készültségi sáv színei a gépi `bevetel_fa.py`-ból (SZIN, AZNAPI, KESOBBI_KEK): a halvány az aznap beírt rész */
+  --sav: #F59E0B; --sav-aznap: #FED4A4; --sav-kesz: #059669; --sav-kesz-aznap: #86C6A7; --sav-tul-aznap: #EE9292; --sav-kesobb: #BFDBFE;
   --sugar: 12px; --koz: 12px;
 }
 * { box-sizing: border-box; }
@@ -26,3 +28,5 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--fokusz); ou
 .allapot { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 16px; text-align: center; }
 .hiba-kilep { margin: 8px auto; }
 .allapot small { color: var(--halvany); font-size: 13px; }
+.monogram { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; }
+.monogram.tobb { background: #4B5563; }

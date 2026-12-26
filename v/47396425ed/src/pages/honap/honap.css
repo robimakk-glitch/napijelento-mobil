@@ -12,16 +12,19 @@
 .lap-honap .osszesen b { white-space: nowrap; }
 .lap-honap .nyereseg { color: var(--nyereseg); }
 .lap-honap .veszteseg { color: var(--veszteseg); }
-.lap-honap .oszlopok { display: grid; grid-template-columns: 58px repeat(3, 1fr); align-items: center; width: 100%; padding: 0 10px 0 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.lap-honap .oszlopok { display: grid; grid-template-columns: 104px repeat(3, 1fr); align-items: center; width: 100%; padding: 0 10px 0 6px; text-align: right; font-variant-numeric: tabular-nums; }
 .lap-honap .oszlopok > :first-child { text-align: left; }
 .lap-honap .cimek { flex: none; font-size: 13px; font-weight: 700; color: var(--halvany); padding-top: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--keret); }
 .lap-honap .napok { flex: 1; overflow-y: auto; background: var(--lap); padding-bottom: env(safe-area-inset-bottom); }
 .lap-honap .nap { min-height: 46px; border: 0; border-bottom: 1px solid var(--vonal); border-left: 4px solid transparent; background: none; font-size: 15px; white-space: nowrap; }
 .lap-honap .nap:focus-visible { outline-offset: -3px; }
-.lap-honap .nap > :first-child { color: var(--halvany); }
+.lap-honap .nap > :first-child { display: flex; align-items: center; color: var(--halvany); }
+.lap-honap .kik { display: flex; margin-left: auto; }
+.lap-honap .kik .monogram + .monogram { margin-left: -3px; }
+.lap-honap .kik .monogram { width: 25px; height: 25px; box-shadow: 0 0 0 1.5px var(--lap); }
 .lap-honap .nap > :first-child b { display: inline-block; width: 22px; margin-right: 6px; text-align: right; color: var(--szoveg); }
 .lap-honap .pihen { background: #EEF1F4; }
 .lap-honap .ma { background: var(--piros-halvany); border-left-color: var(--piros); }
 .lap-honap .felirat { grid-column: 2 / 5; font-size: 14px; color: var(--halvany); padding: 2px 0; }
 .lap-honap .figyelj { color: var(--figy-szoveg); }
-@media (max-width: 350px) { .lap-honap .honapsor > b { font-size: 17px; } .lap-honap .lepo { width: 44px; } .lap-honap .nap { font-size: 14px; } .lap-honap .osszesen b { font-size: 15px; } }
+@media (max-width: 350px) { .lap-honap .honapsor > b { font-size: 17px; } .lap-honap .lepo { width: 44px; } .lap-honap .nap { font-size: 14px; } .lap-honap .oszlopok { grid-template-columns: 90px repeat(3, 1fr); padding: 0 6px 0 0; } .lap-honap .kik .monogram { width: 21px; height: 21px; font-size: 10px; } .lap-honap .nap > :first-child b { width: 18px; margin-right: 4px; } .lap-honap .osszesen b { font-size: 15px; } }

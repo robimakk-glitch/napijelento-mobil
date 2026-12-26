@@ -22,7 +22,7 @@ export function unnepnapok(ev) {
 
 /**
  * `elso`: a munka első rögzített napja (előtte semmi sem „hiányzik”). Egy sor: { datum, nap, hetnap, bevetel, kiadas, eredmeny,
- * van, unnep, pihen, hianyzik }. A cég által adott szabadnapot a telefon nem ismeri: az csak a gépen van meg.
+ * van, rogzitett, unnep, pihen, hianyzik }. A cég által adott szabadnapot a telefon nem ismeri: az csak a gépen van meg.
  */
 export function honapSorai({ honap, tetelek, koltsegek, osszesTetel, rezsi, elso, ma }) {
   const unnepek = unnepnapok(Number(honap.slice(0, 4))), naponta = new Map();
@@ -35,7 +35,7 @@ export function honapSorai({ honap, tetelek, koltsegek, osszesTetel, rezsi, elso
     const { bevetel, kiadas, eredmeny } = naponta.has(datum) ? napOsszegek({ nap: naponta.get(datum), osszesTetel, rezsi, datum }) : { bevetel: 0, kiadas: 0, eredmeny: 0 };
     const van = Boolean(bevetel || kiadas), unnep = unnepek.has(datum.slice(5)), pihen = unnep || hetnap % 6 === 0;
     ossz.bevetel += bevetel; ossz.kiadas += kiadas; ossz.eredmeny += eredmeny;
-    sorok.push({ datum, nap, hetnap, bevetel, kiadas, eredmeny, van, unnep, pihen, hianyzik: !naponta.has(datum) && !pihen && datum < ma && Boolean(elso) && datum > elso });
+    sorok.push({ datum, nap, hetnap, bevetel, kiadas, eredmeny, van, rogzitett: naponta.has(datum), unnep, pihen, hianyzik: !naponta.has(datum) && !pihen && datum < ma && Boolean(elso) && datum > elso });
   }
   return { sorok, ossz };
 }

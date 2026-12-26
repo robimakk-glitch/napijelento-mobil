@@ -26,7 +26,7 @@ function elsoNap(indulo, sorok, jo) {
   return null;
 }
 
-/** Vissza: `osszes` (a nap végéig), `kesobb` (utána beírt), `allapot`, `jelzes` és a `nap`-ja. */
+/** Vissza: `elozo` (a nap előtt), `osszes` (a nap végéig), `kesobb` (utána beírt), `allapot`, `jelzes` és a `nap`-ja. */
 export function napiAllas({ korabbi, elozmeny, datum, mai, teljes }) {
   const elotte = elozmeny.filter(([d]) => d < datum), utana = elozmeny.filter(([d]) => d > datum);
   const elozo = korabbi + ossz(elotte), osszes = elozo + mai, kesobb = ossz(utana), a = allapot(osszes, teljes);
@@ -43,7 +43,15 @@ export function napiAllas({ korabbi, elozmeny, datum, mai, teljes }) {
       else jelzes = "kesobb";
     }
   }
-  return { osszes, kesobb, allapot: a, jelzes, nap };
+  return { elozo, osszes, kesobb, allapot: a, jelzes, nap };
+}
+
+/** A sáv három része %-ban, mint a gépi `BevSorDelegate._sav`: korábban, aznap és később beírt (az utóbbi legfeljebb a teljesig). */
+export function savReszek(a, teljes) {
+  const m = Math.max(a.osszes, teljes);
+  if (m <= 0) return [0, 0, 0];
+  const elozo = Math.min(m, Math.max(0, a.elozo)), osszes = Math.max(0, a.osszes);
+  return [Math.min(elozo, osszes), Math.max(0, osszes - elozo), Math.max(0, Math.min(a.kesobb, m - osszes))].map((x) => (x / m) * 100);
 }
 
 const mennyi = (x, egyseg) => `${szam(x, 6)} ${egyseg}`.trim();

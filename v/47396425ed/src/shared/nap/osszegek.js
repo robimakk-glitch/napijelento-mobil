@@ -10,13 +10,22 @@ export function rezsiTort(ertek) {
   return Number.isFinite(r) ? (r > 1 ? r / 100 : r) : 0;
 }
 
+/** A tételnek csak egy része van kiadva? */
+export const reszben = (t) => Boolean(String(t.alvallalkozo ?? "").trim()) && t.alv_resz > 0 && t.alv_resz < 100;
+/** Amit aznapra beírtak a cégnek, vagy null. */
+export function beirtResz(tetel, datum) {
+  const napi = tetel.alv_napok?.[datum];
+  return Number.isFinite(napi) && napi >= 0 ? napi : null;
+}
+/** A napi mennyiségből ennyi a cégé, részben kiadott tételnél. */
+export const cegResz = (tetel, menny, beirt) => (beirt === null ? (menny * tetel.alv_resz) / 100 : Math.min(beirt, menny));
+
 /** Az alvállalkozó aznapi mennyisége és díja egy tételből, vagy null. A fix díj a mennyiséggel arányos. */
 export function alvallalkozo(tetel, mennyiseg, datum) {
   if (!tetel?.alv_dij || !tetel.mennyiseg) return null;
   const resz = tetel.alv_resz > 0 && tetel.alv_resz < 100 ? tetel.alv_resz : null;
-  const napi = resz ? tetel.alv_napok?.[datum] : null;
-  const beirt = Number.isFinite(napi) && napi >= 0 ? napi : null;
-  const ove = !resz ? mennyiseg : beirt === null ? (mennyiseg * resz) / 100 : Math.min(beirt, mennyiseg);
+  const beirt = resz ? beirtResz(tetel, datum) : null;
+  const ove = resz ? cegResz(tetel, mennyiseg, beirt) : mennyiseg;
   const alap = resz && beirt !== null ? (ove * 100) / resz : mennyiseg;
   return { mennyiseg: ove, dij: (alap * tetel.alv_dij) / tetel.mennyiseg };
 }

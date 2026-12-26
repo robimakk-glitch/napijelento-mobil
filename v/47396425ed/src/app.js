@@ -1,5 +1,5 @@
 // src/app.js
-// INDULÁS ÉS LAPVÁLTÁS. A cím `#/nap/<munka>/<dátum>`; dátum nélkül mindig a MAI nap (éjfél után is). A havi nézet: `#/honap/<munka>/<év-hó>`.
+// INDULÁS ÉS LAPVÁLTÁS. A cím `#/nap/<munka>/<dátum>`; dátum nélkül mindig a MAI nap (éjfél után is). A kezdőlap a havi nézet: `#/honap/<munka>/<év-hó>`.
 import { belepesLap } from "./pages/belepes/belepes.js";
 import { honapLap } from "./pages/honap/honap.js";
 import { munkakLap, varoLap } from "./pages/munkak/munkak.js";
@@ -14,6 +14,7 @@ import { piszkozatNyit } from "./shared/services/piszkozat.js";
 
 const gyoker = document.getElementById("app"), UTOLSO = "napi.utolso";
 const FRISS = 5 * 60 * 1000;                         // ennél régebbi lapot előtérbe kerüléskor újraolvasunk
+let alvValaszt = false;                              // a konfig kapcsolója: a „Mi · Cég · Mindkettő” csak az sql/39 lefutása után menthető
 let kapcsolat = null, profil = null, sorszam = 0, rajzolva = 0, rajzoltNap = null, nezett = null;   // `nezett`: az utoljára megnyitott nap, a hónap erre gördül
 let foglalt = () => false;                           // igaz, amíg nem mentett beírás van a nyitott napon
 const piszkozat = piszkozatNyit();
@@ -55,7 +56,7 @@ async function lap() {
     const [, nev, munka, kert] = location.hash.split("/");
     if (nev === "nap" && /^[0-9a-f-]{36}$/i.test(munka ?? "")) {
       const datum = nezett = jo(kert) ? kert : ma();
-      const kesz = await napLap({ kapcsolat, piszkozat, ervenyes, kiNev: profil.nev, munka, datum, ma: ma(), ujra: () => { if (ervenyes()) megy(datum === ma() ? `#/nap/${munka}` : `#/nap/${munka}/${datum}`); },
+      const kesz = await napLap({ kapcsolat, piszkozat, ervenyes, alvValaszt, kiNev: profil.nev, munka, datum, ma: ma(), ujra: () => { if (ervenyes()) megy(datum === ma() ? `#/nap/${munka}` : `#/nap/${munka}/${datum}`); },
         lejart: (uzenet) => { if (ervenyes()) { sorszam++; belepes(uzenet); } }, foglalt: (fv) => { if (ervenyes()) foglalt = fv; },
         munkakhoz: () => megy("#/munkak"), napra: napra(munka), honapra: () => megy(`#/honap/${munka}/${datum.slice(0, 7)}`) });
       if (!ervenyes()) return;
@@ -66,13 +67,14 @@ async function lap() {
       const kesz = await honapLap({ kapcsolat, munka, honap: joHonap(kert) ? kert : ma().slice(0, 7), ma: ma(), napra: napra(munka), honapra: (h) => megy(`#/honap/${munka}/${h}`),
         felbe: piszkozat.lista(kapcsolat.ki()).filter((p) => p.munka === munka).map((p) => p.datum), munkakhoz: () => megy("#/munkak") });
       if (!ervenyes()) return;
+      localStorage.setItem(UTOLSO, `${kapcsolat.ki()}|${munka}`);
       gyoker.replaceChildren(kesz);
       return (kesz.querySelector(`[data-datum="${nezett}"]`) ?? kesz.querySelector(".ma"))?.scrollIntoView({ block: "center" });
     }
     const munkak = await munkakOlvas(kapcsolat, utolso());
     if (!ervenyes()) return;
-    if (nev !== "munkak" && munkak.length === 1) return location.replace(`#/nap/${munkak[0].id}`);
-    gyoker.replaceChildren(munkakLap({ munkak, nev: profil.nev, utolso: utolso(), felbe: piszkozat.lista(kapcsolat.ki()), ma: ma(), nyit: (id) => megy(`#/nap/${id}`), napra: (p) => megy(`#/nap/${p.munka}/${p.datum}`), kilep }));
+    if (nev !== "munkak" && munkak.length === 1) return location.replace(`#/honap/${munkak[0].id}`);
+    gyoker.replaceChildren(munkakLap({ munkak, nev: profil.nev, utolso: utolso(), felbe: piszkozat.lista(kapcsolat.ki()), ma: ma(), nyit: (id) => megy(`#/honap/${id}`), napra: (p) => megy(`#/nap/${p.munka}/${p.datum}`), kilep }));
   } catch (hiba) {
     if (!ervenyes()) return;
     if (hiba.kod === "lejart" && kapcsolat.idegen()) return location.reload();
@@ -90,7 +92,8 @@ async function indul() {
   try {
     const v = await fetch("konfig.json", { cache: "no-store" });
     if (!v.ok) throw Object.assign(new Error("Az app nincs beállítva (hiányzik a konfig.json). Szólj a rendszergazdának."), { magyar: true });
-    const { url, kulcs, munkak } = await v.json();
+    const { url, kulcs, munkak, ki_csinalta } = await v.json();
+    alvValaszt = ki_csinalta === true;
     kapcsolat = kapcsolatNyit({ url: url.replace(/\/+$/, ""), kulcs, munkak: munkaZar(munkak) });
   } catch (hiba) {
     if (hiba instanceof TypeError) Object.assign(hiba, { message: "Nem érem el az oldalt. Nézd meg, van-e internet.", magyar: true });

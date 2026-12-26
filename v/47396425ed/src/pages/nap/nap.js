@@ -1,13 +1,16 @@
 // src/pages/nap/nap.js
 // A NAP: Kiadás · Bevétel · Összegzés, beírás és Mentés. Itt a keret, a piszkozat és a mentés van; a lapok külön fájlban.
 import { el, sav } from "../../shared/components/elemek.js";
-import { sajatMentes } from "../../shared/nap/csomag.js";
+import { monogramKor } from "../../shared/components/monogram.js";
+import { alvValtozas, beirtTetelek } from "../../shared/nap/ki_csinalta.js";
 import { datumCim, eltol, ft, jo } from "../../shared/nap/megjelenites.js";
 import { napOsszegek } from "../../shared/nap/osszegek.js";
-import { arNelkul, hibasSorok, ujSzerkesztes, valtozott } from "../../shared/nap/szerkesztes.js";
+import { arNelkul, hibasSorok, valtozott } from "../../shared/nap/szerkesztes.js";
+import { visszatolt } from "../../shared/nap/visszatolt.js";
 import { beirasOlvas, elozmenyOlvas, napMent } from "../../shared/services/nap_beiras.js";
 import { SzerverHiba } from "../../shared/services/kapcsolat.js";
-import { napOlvas } from "../../shared/services/nap_szerver.js";
+import { kikOlvas } from "../../shared/services/ki.js";
+import { napOlvas, napSzuro } from "../../shared/services/nap_szerver.js";
 import { bevetelLap } from "./bevetel.js";
 import { kiadasLap } from "./kiadas.js";
 import { osszegzesLap } from "./osszegzes.js";
@@ -19,53 +22,50 @@ const NEM_MENT = {
   hianyos_tetel: "A nap egyik tételét nem találom a költségvetésben, ezért nem mentettem. Ezt a napot a gépi programban javítsd.",
   torolt_tetel: "Az egyik beírt tételt közben törölték a költségvetésből. Vedd ki a mennyiségét, és mentsd újra.",
   hibas_szam: "Van elírt szám a napon. Javítsd ki, és mentsd újra.",
+  alv_megjott: "Most jött meg, legutóbb ki csinálta a részben kiadott tételt, és ettől változott a kiadás. Nézd át, és mentsd újra.",
   azonos_tetel: "Két beírt tételnek azonos a száma, a neve és az ára, a gépi program nem tudná szétválasztani őket. Írd a teljes mennyiséget az egyikhez.",
 };
 const nyitva = new Set();                            // a kinyitott sávok napváltás után is nyitva maradnak
 let ful = 0, nyitottMunka = null;
 
-/**
- * A félbehagyott beírás visszatöltése. Ha a szerveren azóta más áll, a beírás a RÉGI alapjával marad meg: így látszik,
- * de a mentése ütközést kap, és nem írja felül a másik ember munkáját.
- */
-function visszatolt(olvasott, p) {
-  if (!p) return { olvasott, sz: ujSzerkesztes(olvasott.nap), fuggok: [] };
-  const kozben = JSON.stringify(olvasott.fejlec?.modositva ?? null) !== JSON.stringify(p.fejlec?.modositva ?? null);
-  if (!kozben) return { olvasott, sz: ujSzerkesztes(olvasott.nap, p.nap, p.alap), fuggok: p.fuggok };
-  if (p.fuggok.some((x) => sajatMentes(olvasott.fejlec, x))) return { olvasott, sz: ujSzerkesztes(olvasott.nap, p.nap, p.alap), fuggok: [] };
-  return { olvasott: { ...olvasott, fejlec: p.fejlec, nap: p.eredeti }, sz: ujSzerkesztes(p.eredeti, p.nap, p.alap), fuggok: p.fuggok, utkozes: olvasott.fejlec };
-}
-
-export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, datum, ma, munkakhoz, napra, honapra, ujra, lejart, foglalt }) {
+export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, datum, ma, munkakhoz, napra, honapra, ujra, lejart, foglalt, alvValaszt = false }) {
   const ki = kapcsolat.ki(), iro = crypto.randomUUID();
   const multbol = elozmenyOlvas(kapcsolat, munka, datum).catch((hiba) => { console.error(hiba); return "hiba"; });   // nem várunk rá: a beírás előbb nyíljon meg
-  const [friss, b] = await Promise.all([napOlvas(kapcsolat, munka, datum), beirasOlvas(kapcsolat, munka, datum)]);
+  const [friss, b, kik] = await Promise.all([napOlvas(kapcsolat, munka, datum), beirasOlvas(kapcsolat, munka, datum), kikOlvas(kapcsolat, napSzuro(munka, datum))]);
   if (!ervenyes()) return null;                      // közben elhagyott lap ne vegye át a piszkozatot a láthatótól
   if (nyitottMunka !== munka) { nyitva.clear(); ful = 0; nyitottMunka = munka; }
-  const { olvasott, sz, fuggok, utkozes } = visszatolt(friss, piszkozat.olvas(ki, munka, datum));
+  const { olvasott, sz, fuggok, utkozes } = visszatolt(friss, piszkozat.olvas(ki, munka, datum), datum, alvValaszt);
   let figyelok = [], ment = false, tarHiba = false, mase = false, gazda = false, kesz = false;
 
   const c = {
-    olvasott, b, sz, datum, ma, o: null, piszkos: false, uzenet: "", gyoker: null,
+    olvasott, b, sz, datum, ma, alvValaszt, o: null, piszkos: false, uzenet: "", gyoker: null,
+    szuro: null, szuroVar: false,                                     // a Bevétel lap szűrője; minden megnyitáskor a naphoz illővel indul
     elozmeny: null,                                  // a többi nap mennyiségei; null: még tölt, "hiba": nem jött meg
     tetel: (id) => olvasott.tetelek.find((t) => t.id === id) ?? { id },
     savval: (kulcs, cim, ertek, tartalom) => sav(cim, ertek, tartalom, nyitva.has(kulcs), (nyit) => (nyit ? nyitva.add(kulcs) : nyitva.delete(kulcs))),
     /** `fv` minden változáskor lefut, amíg `elem` a lapon van. */
     figyel: (elem, fv) => figyelok.push([elem, fv]),
-    valtozas() { szamol(); megorzes(); figyelok = figyelok.filter(([e, fv]) => e.isConnected && (fv(), true)); felso(); },
+    valtozas() {
+      szamol(); megorzes();
+      const regi = figyelok; figyelok = [];          // a közben újraépülő sorok ide jelentkeznek be, ne vesszenek el
+      figyelok = [...regi.filter(([e, fv]) => e.isConnected && (fv(), true)), ...figyelok];
+      felso();
+    },
     rajzol: () => valt(ful, false),
     elvet() { if (confirm("Elveted a nem mentett beírást? Nem lehet visszahozni.")) { piszkozat.torol(ki, munka, datum, iro); kesz = true; ujra(); } },
   };
+  /** A cégek része a napon, ahogy fel kell menjen. Kikapcsolt választásnál üres: marad, ami a szerveren áll, annak híján a kiadott rész aránya számít. */
+  const alvMost = () => (alvValaszt ? alvValtozas(c, olvasott.tetelek, fuggok.flatMap((p) => Object.keys(p.p_alv ?? {}))) : {});
   const szamol = () => {
-    c.o = napOsszegek({ nap: sz.nap, osszesTetel: olvasott.tetelek, rezsi: olvasott.munka.rezsi_szazalek, datum });
-    c.piszkos = fuggok.length > 0 || valtozott(sz, olvasott.nevek) || arNelkul(sz).length > 0;
+    c.o = napOsszegek({ nap: sz.nap, osszesTetel: alvValaszt ? beirtTetelek(c, olvasott.tetelek) : olvasott.tetelek, rezsi: olvasott.munka.rezsi_szazalek, datum });
+    c.piszkos = fuggok.length > 0 || valtozott(sz, olvasott.nevek) || arNelkul(sz).length > 0 || Object.keys(alvMost()).length > 0;
   };
   /** Minden változás azonnal a telefonra kerül: bezárt oldal, lejárt belépés vagy hívás ne vigye el. */
   function megorzes() {
     if (kesz || kapcsolat.idegen()) return;          // más lépett be vagy kiléptek: az adat itt nem maradhat
     const atvesz = !gazda;                           // az első sikeres írásig ez a frissen megnyitott lap veszi át a napot
     mase = !atvesz && piszkozat.mase(ki, munka, datum, iro);
-    tarHiba = c.piszkos && !piszkozat.ment(ki, munka, datum, iro, { fejlec: olvasott.fejlec, eredeti: sz.eredeti, nap: sz.nap, alap: [...sz.alap], fuggok }, atvesz);
+    tarHiba = c.piszkos && !piszkozat.ment(ki, munka, datum, iro, { fejlec: olvasott.fejlec, eredeti: sz.eredeti, nap: sz.nap, alap: [...sz.alap], alv: [...sz.alv], alvLatott: olvasott.alvLatott, fuggok }, atvesz);
     if (!c.piszkos) piszkozat.torol(ki, munka, datum, iro, atvesz);
     gazda ||= !tarHiba;
     savok.replaceChildren(...[
@@ -109,10 +109,15 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
     ment = true; c.uzenet = ""; keret.inert = true; mentGomb.disabled = true; mentGomb.textContent = "Mentés folyamatban…";
     let eredmeny;
     try {
-      eredmeny = await kapcsolat.kozben(() => napMent(kapcsolat, { munka, datum, olvasott, uj: sz.nap, kiNev }, fuggok, () => {
-        megorzes();                                  // otthagyott lap ne küldjön, ha a napot már egy újabb lap írja: az ütközne vele
-        if (mase) throw new SzerverHiba("szerver", "Ezt a napot egy másik lapon írod tovább.");
-      }));
+      eredmeny = await kapcsolat.kozben(async () => {
+        const latott = c.o.kiadas;
+        if (alvValaszt && c.elozmeny === null) await multbol;      // új napon a legutóbbi választás a többi napból jön
+        if (c.o.kiadas !== latott) return { allapot: "nem_ment", ok_kod: "alv_megjott" };
+        return napMent(kapcsolat, { munka, datum, olvasott, uj: sz.nap, alv: alvMost(), kiNev }, fuggok, () => {
+          megorzes();                                // otthagyott lap ne küldjön, ha a napot már egy újabb lap írja: az ütközne vele
+          if (mase) throw new SzerverHiba("szerver", "Ezt a napot egy másik lapon írod tovább.");
+        });
+      });
     } catch (hiba) {
       eredmeny = { hiba };
     } finally {
@@ -134,7 +139,7 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
   function elmentve() {
     const artalan = arNelkul(sz);
     const cim = el("h2", { tabindex: "-1" }, "A nap elmentve");
-    test.replaceChildren(el("div.kesz", { role: "status" }, el("div.pipa", { "aria-hidden": "true" }, "✓"), cim, el("div", {}, `${datumCim(datum, ma)}: ${ft(c.o.eredmeny)} eredmény`),
+    test.replaceChildren(el("div.elmentve", { role: "status" }, el("div.pipa", { "aria-hidden": "true" }, "✓"), cim, el("div", {}, `${datumCim(datum, ma)}: ${ft(c.o.eredmeny)} eredmény`),
       el("div", {}, "A gépi programban a következő szinkronnál jelenik meg."),
       artalan.length > 0 && el("div.figy", {}, `Nincs ára, ezért nem került fel: ${artalan.join(", ")}.`)));
     lab.replaceChildren(el("button.mas", { type: "button", onclick: munkakhoz }, "Munkák"), el("button.fo", { type: "button", onclick: ujra }, "A nap megnyitása"));
@@ -144,16 +149,17 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
 
   const naptar = el("input", { type: "date", value: datum, "aria-label": "Másik nap választása", onchange: () => { if (jo(naptar.value) && naptar.value !== datum) masNap(naptar.value); } });
   const lepo = (jel, nev, nap_) => el("button.lepo", { type: "button", "aria-label": nev, onclick: () => masNap(eltol(datum, nap_)) }, jel);
-  const savok = el("div.savok");
+  const savok = el("div.savok"), beirok = (!friss.fejlec?.torolve && kik.get(datum)) || [];
   const nav = el("nav", { "aria-label": "A nap lapjai" }, gombok);
   const keret = c.gyoker = el("div.lap-nap", {},
     el("header.fejlec", {}, el("div.felso", {}, el("button.munkanev", { type: "button", onclick: () => masMunka() }, `‹ ${olvasott.munka.megnevezes || "(névtelen)"}`), el("button.honap", { type: "button", onclick: () => havi() }, "Hónap")),
       el("div.datumsor", {}, lepo("‹", "Előző nap", -1), el("label.datum", { onclick: () => { try { naptar.showPicker(); } catch { /* a rendszer magától nyitja */ } } }, el("span", {}, datumCim(datum, ma)), naptar), lepo("›", "Következő nap", 1))),
+    beirok.length > 0 && el("div.beirta", {}, "Beírta:", beirok.map((n) => el("span", {}, monogramKor(n, true), n))),
     nav, savok, test, lab);
   szamol(); megorzes();
   valt(utkozes ? 2 : ful);
   // Itt nem szűrünk `isConnected`-re, mint a `valtozas`: a lap ilyenkor lehet, hogy még nincs a dokumentumban.
-  multbol.then((m) => { c.elozmeny = m; figyelok.forEach(([, fv]) => fv()); });
+  multbol.then((m) => { c.elozmeny = m; szamol(); felso(); figyelok.forEach(([, fv]) => fv()); });
   foglalt(() => ment || (!kesz && c.piszkos));       // beírás közben ne frissüljön magától a lap
   return keret;
 }

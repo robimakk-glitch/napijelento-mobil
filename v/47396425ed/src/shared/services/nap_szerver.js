@@ -2,7 +2,7 @@
 // A NAP OLVASÁSA ÉS MENTÉSE. A `kapcsolat` két művelete: `get(vegpont)` → sorok, `rpc(nev, parameterek)` → válasz;
 // mindkettő KIVÉTELT dob, ha a kérés nem sikerült. Így a megszakadt kérés sosem látszik üres napnak.
 // A jogosultságot a szerver (RLS, `lathat_munka`) ellenőrzi, itt nincs és ne is legyen.
-import { mentesiCsomag, sajatMentes } from "../nap/csomag.js";
+import { mentesiCsomag, mentoNeve, sajatMentes } from "../nap/csomag.js";
 import { uresNap } from "../nap/ujjlenyomat.js";
 import { SzerverHiba } from "./kapcsolat.js";
 
@@ -95,7 +95,7 @@ export async function mentesreKeszit(kapcsolat, adatok) {
 export async function csomagKuld(kapcsolat, csomag) {
   if (!csomag.ok) return { allapot: "nem_ment", ok_kod: csomag.ok_kod };
   const p = csomag.parameterek;
-  const valasz = await kapcsolat.rpc("nap_ir", p);
+  const valasz = await kapcsolat.rpc(mentoNeve(p), p);
   if (valasz === "ok") return { allapot: "mentve" };
   if (valasz !== "utkozes") throw new SzerverHiba("szerver", "Váratlan válasz a szervertől.");
   const fejlec = await fejlecOlvas(kapcsolat, napSzuro(p.p_munka, p.p_datum));

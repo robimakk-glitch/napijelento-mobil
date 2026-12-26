@@ -3,6 +3,7 @@
 // `kiadas_kartya` (fuvar). A szerkesztett nap ugyanabban az alakban áll, ahogy a szerver adja.
 // Elv: a rögzített sor a SAJÁT árát tartja, új sor a mai árat kapja; ami visszaáll az eredetire, az betűre az eredeti.
 import { koltsegSor, tetelSor, tisztitott } from "./csomag.js";
+import { hibasAlv } from "./ki_csinalta.js";
 import { kodpontSorrend, napSzoveg } from "./ujjlenyomat.js";
 
 export const IDEGEN_FUVAR = 6;
@@ -18,8 +19,8 @@ function kerek(v) {
 }
 const masol = (nap) => ({ tetelek: nap.tetelek.map((r) => ({ ...r })), koltsegek: nap.koltsegek.map((r) => ({ ...r })), brigad: nap.brigad.map((r) => ({ ...r })) });
 
-/** `alap`: a bérsorok állása a brigád első módosítása előtt (ld. `brigadIr`). */
-export const ujSzerkesztes = (eredeti, nap = eredeti, alap = []) => ({ eredeti, nap: masol(nap), alap: new Map(alap) });
+/** `alap`: a bérsorok állása a brigád első módosítása előtt (ld. `brigadIr`). `alv`: a kézi „Mi · Cég · Mindkettő” választások (`ki_csinalta.js`). */
+export const ujSzerkesztes = (eredeti, nap = eredeti, alap = [], alv = []) => ({ eredeti, nap: masol(nap), alap: new Map(alap), alv: new Map(alv) });
 
 /** Beírt szöveg → szám: 0–1 milliárd, 3 tizedes, mint a gépi mező. Üres = 0, értelmezhetetlen = NaN (nem 0!). */
 export function szamBe(szoveg) {
@@ -258,7 +259,7 @@ export function elozoAtvesz(sz, elozo, datum, brigad, mintak) {
 /** Az elírt számú sorok neve. Amíg van ilyen, nem lehet menteni. */
 export function hibasSorok(sz, tetelNev) {
   const rossz = (v) => typeof v === "number" && !Number.isFinite(v);
-  return [...sz.nap.tetelek.filter((r) => rossz(r.mennyiseg)).map((r) => tetelNev(r.tetel_id)),
+  return [...sz.nap.tetelek.filter((r) => rossz(r.mennyiseg)).map((r) => tetelNev(r.tetel_id)), ...hibasAlv(sz).map(tetelNev),
     ...sz.nap.brigad.filter((r) => rossz(r.ora)).map((r) => r.nev || r.megnevezes),
     ...sz.nap.koltsegek.filter((r) => rossz(r.mennyiseg)).map((r) => r.megnevezes)];
 }
