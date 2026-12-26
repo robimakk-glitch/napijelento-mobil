@@ -2,6 +2,7 @@
 // A BEÍRÁSHOZ KELLŐ ADATOK (árlista, brigád, km-díj, előző nap) és a megszakadást tűrő mentés.
 import { sajatMentes } from "../nap/csomag.js";
 import { atvehetoSorok } from "../nap/szerkesztes.js";
+import { SzerverHiba } from "./kapcsolat.js";
 import { csomagKuld, fejlecOlvas, lapozva, mentesreKeszit, napSzuro } from "./nap_szerver.js";
 
 async function elozoNap(kapcsolat, m, datum) {
@@ -19,12 +20,30 @@ async function elozoNap(kapcsolat, m, datum) {
 export async function beirasOlvas(kapcsolat, munka, datum) {
   const m = `munka_id=eq.${encodeURIComponent(munka)}`, elo = `${m}&torolve=is.null`;
   const [mintak, brigad, dijak, elozo] = await Promise.all([
-    lapozva(kapcsolat, `koltseg_minta?${elo}&select=kategoria_id,megnevezes,egysegar,egyseg,alap`),
+    lapozva(kapcsolat, `koltseg_minta?${elo}&select=${MINTA_MEZOK}`),
     lapozva(kapcsolat, `brigad?${elo}&select=egyseg,nev,kategoria_id,megnevezes,me,csoport`),
     lapozva(kapcsolat, `km_dij?${elo}&select=kategoria,km,ar`),
     elozoNap(kapcsolat, m, datum),
   ]);
   return { mintak, brigad, dijak, elozo };
+}
+
+const MINTA_MEZOK = "kategoria_id,megnevezes,egysegar,egyseg,alap";
+/**
+ * Egy új sor a munka árlistájába; visszaadja, ami a szerveren áll. Ha ilyen nevű már van a csoportban (kolléga vagy a gép vette fel, vagy
+ * a saját, válasz nélkül maradt kérésünk ment fel), a szerver egyediség-zárja megállít, és a MEGLÉVŐT adjuk vissza: így nem duplázódhat.
+ * `sablonbol: false`: helyben felvett sor, a gépi szinkron teljes egészében viszi, a sablonfrissítés nem nyúl hozzá.
+ */
+export async function mintaFelvesz(kapcsolat, munka, sor) {
+  try {
+    const [uj] = await kapcsolat.felvesz("koltseg_minta", { ...sor, id: crypto.randomUUID(), munka_id: munka, alap: false, sablonbol: false }, MINTA_MEZOK);
+    if (uj) return uj;
+  } catch (hiba) { if (hiba.reszlet !== "23505") throw hiba; }
+  // A nevet itt hasonlítjuk össze, nem a kérésben: idézőjel vagy vessző a névben ne rontsa el a szűrőt.
+  const mind = await lapozva(kapcsolat, `koltseg_minta?munka_id=eq.${encodeURIComponent(munka)}&kategoria_id=eq.${sor.kategoria_id}&torolve=is.null&select=${MINTA_MEZOK}`);
+  const van = mind.find((m) => m.megnevezes === sor.megnevezes);
+  if (!van) throw new SzerverHiba("szerver", "A tételt közben más módosította.");
+  return van;
 }
 
 /** A TÖBBI nap beírt mennyiségei tételenként, dátum szerint: Map(tétel → [[dátum, mennyiség], …]). Ebből látszik, mennyi van hátra. */

@@ -5,13 +5,14 @@ import { IDEGEN_SZOLG } from "../../shared/nap/osszegek.js";
 import * as Sz from "../../shared/nap/szerkesztes.js";
 import { brigadLap, letszam } from "./brigad.js";
 import { beiroSor, nincs, pontok, talal } from "./mezo.js";
+import { ujTetelLap } from "./uj_tetel.js";
 
 const ALAP_FUVAR = "Nyerges";                        // km-díj nélküli munkán a gépi lap is ezt az egyet kínálja
 
 /** `i`: a sor helye a napon, −1: még nincs rajta, az első beírás teszi fel. */
 function koltsegSora(c, minta, i) {
   const { sz } = c, sora = () => sz.nap.koltsegek[i], elso = i < 0 || i === Sz.elsoSor(sz.nap, minta.kategoria_id, minta.megnevezes);
-  return beiroSor(c, {
+  const sor = beiroSor(c, {
     nev: minta.megnevezes, egyseg: sora()?.egyseg ?? minta.egyseg ?? "",
     ertek: () => sora()?.mennyiseg,
     ir: (v) => { Sz.koltsegIr(sz, i, minta, v); if (i < 0) i = Sz.elsoSor(sz.nap, minta.kategoria_id, minta.megnevezes); },
@@ -21,6 +22,9 @@ function koltsegSora(c, minta, i) {
       return pontok(ar ? `${arFt(ar)}${me ? ` / ${me}` : ""}` : r?.mennyiseg ? "nincs ára, nem menthető" : "nincs ára", r?.ertek && ft(r.ertek), brigad && `${szam(brigad)} a brigádból`);
     },
   });
+  const artalan = () => { sor.classList.toggle("artalan", !(sora()?.egysegar ?? minta.egysegar)); };
+  artalan(); c.figyel(sor, artalan);
+  return sor;
 }
 
 /** A csoport többi árlistás sora, gombra nyílik; hosszú listánál keresővel. */
@@ -62,10 +66,10 @@ function kategoria(c, k) {
   lista.sort((x, y) => Sz.nevSorrend(x.megnevezes, y.megnevezes));
   const minta = (r) => b.mintak.find((m) => m.kategoria_id === k && m.megnevezes === r.megnevezes) ?? r;
   const ki = [...(k === Sz.IDEGEN_FUVAR ? fuvarok(c) : []), ...napi.map(([r, i]) => koltsegSora(c, minta(r), i)),
-    ...lista.filter((m) => m.alap).map((m) => koltsegSora(c, m, -1)),
+    ...lista.filter((m) => m.alap || m.friss).map((m) => koltsegSora(c, m, -1)),
     ...(k === IDEGEN_SZOLG ? o.alvSorok.map((a) => el("div.sor", {}, el("div.nev", {}, a.tetel.megnevezes || "(névtelen)",
       el("small", {}, pontok(a.tetel.alvallalkozo || "Alvállalkozó", "a bevételből számolva", ft(a.dij)))), el("b", {}, `${szam(a.mennyiseg)} ${a.tetel.egyseg ?? ""}`))) : []),
-    tobbi(c, lista.filter((m) => !m.alap))].filter(Boolean);
+    tobbi(c, lista.filter((m) => !m.alap && !m.friss))].filter(Boolean);
   return ki.length ? ki : [nincs()];
 }
 
@@ -85,11 +89,13 @@ function atvetel(c) {
 }
 
 export function kiadasLap(c) {
+  const nyit = (l) => { c.gyoker.append(l); l.showModal(); };
   const { sz } = c, felirat = () => letszam(sz.nap, c.b) || "Még senki nincs beírva";
   return [
     atvetel(c),
-    el("button.brigad", { type: "button", onclick: () => { const l = brigadLap(c); c.gyoker.append(l); l.showModal(); } },
+    el("div.brigadsor", {}, el("button.brigad", { type: "button", onclick: () => nyit(brigadLap(c)) },
       el("div", {}, el("b", {}, "Brigád beosztás"), el("span", {}, felirat())), el("i", { "aria-hidden": "true" }, "›")),
+      el("button.uj-tetel", { type: "button", "aria-haspopup": "dialog", onclick: () => nyit(ujTetelLap(c)) }, "+ Új tétel")),
     el("h2", {}, "Kiadások"),
     ...KATEGORIAK.map((cim, k) => {
       const osszeg = el("span"), kiir = () => { osszeg.textContent = c.o.kategoriak[k] ? ft(c.o.kategoriak[k]) : ""; };

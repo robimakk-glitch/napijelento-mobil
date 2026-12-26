@@ -2,14 +2,14 @@
 // INDULÁS ÉS LAPVÁLTÁS. A cím `#/nap/<munka>/<dátum>`; dátum nélkül mindig a MAI nap (éjfél után is). A kezdőlap a havi nézet: `#/honap/<munka>/<év-hó>`.
 import { belepesLap } from "./pages/belepes/belepes.js";
 import { honapLap } from "./pages/honap/honap.js";
-import { munkakLap, varoLap } from "./pages/munkak/munkak.js";
+import { csoportokAlaphelyzet, munkakLap, varoLap } from "./pages/munkak/munkak.js";
 import { napLap } from "./pages/nap/nap.js";
 import { hibaLap, toltes } from "./shared/components/elemek.js";
 import { joHonap } from "./shared/nap/honap.js";
 import { datumSzoveg, jo } from "./shared/nap/megjelenites.js";
 import { frissitesNyit } from "./shared/services/frissites.js";
 import { kapcsolatNyit, munkaZar } from "./shared/services/kapcsolat.js";
-import { munkakOlvas, profilOlvas } from "./shared/services/munkak.js";
+import { munkakOlvas, munkaSzamokOlvas, profilOlvas } from "./shared/services/munkak.js";
 import { piszkozatNyit } from "./shared/services/piszkozat.js";
 
 const gyoker = document.getElementById("app"), UTOLSO = "napi.utolso";
@@ -38,7 +38,7 @@ async function kilep() {
 }
 
 function belepes(uzenet = "") {
-  profil = null;
+  profil = null; csoportokAlaphelyzet();
   gyoker.replaceChildren(belepesLap({ uzenet, belep: async (email, jelszo) => { await kapcsolat.belep(email, jelszo); piszkozat.urit(kapcsolat.ki()); lap(); } }));
 }
 
@@ -52,6 +52,7 @@ async function lap() {
     const olvasott = profil ?? await profilOlvas(kapcsolat);
     if (!ervenyes()) return;
     profil = olvasott;
+    if (olvasott?.aktiv === false) piszkozat.urit("");   // letiltott fiók: a félbehagyott nap se maradjon a telefonon ("" = senkié sem maradhat)
     if (!profil?.aktiv) { profil = null; return gyoker.replaceChildren(varoLap({ ujra: lap, kilep })); }
     const [, nev, munka, kert] = location.hash.split("/");
     if (nev === "nap" && /^[0-9a-f-]{36}$/i.test(munka ?? "")) {
@@ -69,12 +70,17 @@ async function lap() {
       if (!ervenyes()) return;
       localStorage.setItem(UTOLSO, `${kapcsolat.ki()}|${munka}`);
       gyoker.replaceChildren(kesz);
-      return (kesz.querySelector(`[data-datum="${nezett}"]`) ?? kesz.querySelector(".ma"))?.scrollIntoView({ block: "center" });
+      return (kesz.querySelector(`[data-datum="${nezett}"]`) ?? kesz.querySelector(".ma"))?.scrollIntoView({ block: "nearest" });
     }
     const munkak = await munkakOlvas(kapcsolat, utolso());
     if (!ervenyes()) return;
     if (nev !== "munkak" && munkak.length === 1) return location.replace(`#/honap/${munkak[0].id}`);
-    gyoker.replaceChildren(munkakLap({ munkak, nev: profil.nev, utolso: utolso(), felbe: piszkozat.lista(kapcsolat.ki()), ma: ma(), nyit: (id) => megy(`#/honap/${id}`), napra: (p) => megy(`#/nap/${p.munka}/${p.datum}`), kilep }));
+    const lista = munkakLap({ munkak, nev: profil.nev, utolso: utolso(), felbe: piszkozat.lista(kapcsolat.ki()), ma: ma(), nyit: (id) => megy(`#/honap/${id}`), napra: (p) => megy(`#/nap/${p.munka}/${p.datum}`), kilep });
+    gyoker.replaceChildren(lista.elem);
+    if (!munkak.length) return;
+    // A számok nélkül is használható a lista: csak a lejárt belépés állítja meg.
+    const szamok = await munkaSzamokOlvas(kapcsolat).catch((hiba) => { if (hiba.kod === "lejart") throw hiba; console.error(hiba); return null; });
+    if (ervenyes()) lista.szamok(szamok);
   } catch (hiba) {
     if (!ervenyes()) return;
     if (hiba.kod === "lejart" && kapcsolat.idegen()) return location.reload();
@@ -87,6 +93,8 @@ async function lap() {
 }
 
 async function indul() {
+  // Más oldal keretében láthatatlanul az app fölé lehetne csalni a koppintást; ezt a tárhelyen fejléccel nem tudjuk tiltani.
+  if (window.top !== window.self) return gyoker.replaceChildren("Az app más oldalba ágyazva nem indul el. Nyisd meg külön.");
   gyoker.replaceChildren(toltes());
   frissites.keres();                                 // nem várunk rá: a mostani változat közben is használható
   try {

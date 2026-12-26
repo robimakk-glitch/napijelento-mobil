@@ -1,5 +1,6 @@
 // src/shared/nap/honap.js
 // A HÓNAP NAPJAI ÉS ÖSSZEGEI. Minden nap a `napOsszegek` képletével számol, ahogy a gépi `logika.havi_napi_eredmeny`.
+import { szam } from "./megjelenites.js";
 import { napOsszegek } from "./osszegek.js";
 
 const ket = (n) => String(n).padStart(2, "0");
@@ -10,6 +11,14 @@ export function honapEltol(honap, db) {
 }
 const napok = (honap) => { const [e, h] = honap.split("-").map(Number); return new Date(e, h, 0).getDate(); };
 export const honapCim = (honap) => { const [e, h] = honap.split("-").map(Number); return new Date(e, h - 1, 1, 12).toLocaleDateString("hu-HU", { year: "numeric", month: "long" }); };
+
+/** A naptár cellájába: előjeles ezer Ft; milliótól „1,2M” (öt jel fér ki), tízezer alatt egy tizedessel, hogy a kis összeg se látsszon nullának. */
+export function rovidPenz(v) {
+  const e = Math.round(v), a = Math.abs(e), elo = e < 0 ? "−" : "+";
+  if (!a) return "0";
+  if (a >= 999_500) return `${elo}${szam(a / 1e6, a < 9_950_000 ? 1 : 0)}M`;
+  return elo + (a < 100 ? "0,1" : szam(a / 1000, a < 9950 ? 1 : 0));
+}
 
 /** A magyar munkaszüneti napok `HH-NN` alakban, a húsvéthoz kötöttekkel együtt (gépi `stilus.unnepnapok`). */
 export function unnepnapok(ev) {

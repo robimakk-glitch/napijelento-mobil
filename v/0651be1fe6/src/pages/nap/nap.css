@@ -1,14 +1,12 @@
 /* src/pages/nap/nap.css */
 .lap-nap { display: flex; flex-direction: column; height: 100%; }
-.lap-nap .fejlec { padding: env(safe-area-inset-top) 6px 4px; }
-.lap-nap .felso { display: flex; align-items: center; }
-.lap-nap .honap { flex: none; min-height: 40px; border: 1px solid #fff; border-radius: 10px; background: none; font-size: 15px; font-weight: 700; padding: 0 12px; margin: 4px 6px 0 4px; }
-.lap-nap .munkanev { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; text-align: left; padding: 0 8px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lap-nap .datumsor { display: flex; align-items: center; }
-.lap-nap .lepo { width: 48px; height: 46px; border: 0; background: none; font-size: 30px; line-height: 1; flex: none; }
-.lap-nap .datum { position: relative; flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; text-align: center; cursor: pointer; }
+.lap-nap .datumsor { flex: none; display: flex; align-items: center; background: var(--lap); border-bottom: 1px solid var(--vonal); padding: 2px 10px 2px 2px; }
+.lap-nap .honap { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; border: 1px solid var(--keret); border-radius: 10px; background: var(--lap); font-size: 14px; font-weight: 700; padding: 0 11px; margin-left: 4px; }
+.lap-nap .honap svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.lap-nap .lepo { flex: none; width: 46px; height: 48px; border: 0; background: none; color: var(--piros-sotet); font-size: 30px; line-height: 1; }
+.lap-nap .datum { position: relative; flex: 1; min-width: 0; min-height: 50px; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1.2; font-weight: 700; text-align: center; cursor: pointer; }
 .lap-nap .datum input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.lap-nap .datum:focus-within { outline: 3px solid #fff; outline-offset: -3px; border-radius: 8px; }
+.lap-nap .datum:focus-within { outline: 3px solid var(--fokusz); outline-offset: -3px; border-radius: 8px; }
 .lap-nap .beirta { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; background: var(--lap); border-bottom: 1px solid var(--vonal); padding: 6px 12px; font-size: 14px; }
 .lap-nap .beirta > span { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .lap-nap nav { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--lap); border-bottom: 1px solid var(--vonal); }
@@ -28,9 +26,15 @@
 .lap-nap .sor.allasos { flex-wrap: wrap; row-gap: 6px; }
 .lap-nap .ki-csinalta { flex: 0 0 100%; font-size: 15px; }
 .lap-nap .ki-csinalta[hidden], .lap-nap .ki-csinalta [hidden] { display: none; }
-.lap-nap .valaszto { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; border: 1px solid var(--keret); border-radius: 10px; overflow: hidden; }
-.lap-nap .valaszto button { min-height: 44px; min-width: 0; border: 0; border-left: 1px solid var(--keret); background: var(--lap); padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lap-nap .valaszto button:first-child { border-left: 0; padding: 0 20px; }
+.lap-nap .valaszto { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; border: 1px solid var(--keret); border-radius: 8px; }
+.lap-nap .valaszto button { position: relative; min-height: 28px; min-width: 0; border: 0; border-left: 1px solid var(--keret); background: var(--lap); padding: 0 12px; font-size: 14px; }
+.lap-nap .valaszto button::after { content: ""; position: absolute; inset: -6px 0 -10px; }   /* a látszónál magasabb koppintható rész */
+.lap-nap .valaszto button span, .lap-nap .valaszto.egy > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lap-nap .valaszto.egy { grid-template-columns: minmax(0, 1fr); }
+.lap-nap .valaszto.egy > span { min-height: 28px; padding: 0 12px; line-height: 28px; font-size: 14px; text-align: center; border-radius: 7px; }
+.lap-nap .csak-olvasonak { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lap-nap .valaszto button:first-child { border-left: 0; padding: 0 20px; border-radius: 7px 0 0 7px; }
+.lap-nap .valaszto button:last-child { border-radius: 0 7px 7px 0; }
 .lap-nap .valaszto button:focus-visible { outline-offset: -4px; }
 .lap-nap .valaszto .be { background: #374151; color: #fff; font-weight: 700; }
 .lap-nap .ebbol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; }
@@ -61,6 +65,9 @@
 .lap-nap .atvetel b { color: var(--piros-sotet); }
 .lap-nap .atvetel span, .lap-nap .brigad span { display: block; font-size: 14px; color: var(--halvany); }
 .lap-nap .brigad { display: flex; align-items: center; justify-content: space-between; }
+.lap-nap .brigadsor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 10px; }
+.lap-nap .brigadsor .brigad { margin: 0; }
+.lap-nap .uj-tetel { min-height: 62px; border: 1px solid var(--piros); border-radius: var(--sugar); background: var(--piros-halvany); color: var(--piros-sotet); font-weight: 700; padding: 0 14px; white-space: nowrap; }
 .lap-nap .brigad i { font-style: normal; font-size: 24px; color: var(--halvany); }
 .lap-nap .tovabbi { width: 100%; min-height: 48px; border: 0; border-top: 1px solid var(--vonal); background: none; color: var(--piros-sotet); font-weight: 700; text-align: left; padding: 8px 12px; }
 .lap-nap .kereso-hely { padding: 10px 12px 0; border-top: 1px solid var(--vonal); }
@@ -84,6 +91,19 @@
 .lap-nap .lapka h2 { margin: 0 2px 10px; font-size: 18px; }
 .lap-nap .lapka-test { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 10px; }
 .lap-nap .lapka .fo { flex: none; }
+.lap-nap .lapka form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lap-nap .urlap-mezo { display: block; min-width: 0; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.lap-nap .urlap-mezo input, .lap-nap .urlap-mezo select { display: block; width: 100%; height: 46px; margin-top: 4px; border: 1px solid var(--keret); border-radius: 10px; background: var(--lap); padding: 0 12px; font-size: 16px; font-weight: 400; }
+.lap-nap .urlap-mezo input.hibas { border: 2px solid var(--veszteseg); background: var(--piros-halvany); }
+.lap-nap .urlap-harom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.lap-nap .urlap-tipp { margin: 0 2px; font-size: 14px; color: var(--halvany); }
+.lap-nap .urlap-gombok { display: flex; gap: 8px; }
+.lap-nap .urlap-gombok .fo { flex: 2; }
+.lap-nap .urlap-gombok .mas { flex: 1; }
+.lap-nap .lapka .figy { overflow-wrap: anywhere; }
+.lap-nap .lapka .figy.hiba { background: var(--piros-halvany); color: var(--piros-sotet); }
+.lap-nap .figy[hidden] { display: none; }
+.lap-nap .artalan .nev small { color: var(--figy-szoveg); font-weight: 700; }
 .lap-nap .tag { gap: 6px; }
 .lap-nap .tag .szam { width: 58px; text-align: center; padding: 0 2px; }
 .lap-nap .lp { flex: none; width: 46px; height: 46px; border: 1px solid var(--keret); border-radius: 10px; background: var(--lap); font-size: 22px; font-weight: 700; padding: 0; }

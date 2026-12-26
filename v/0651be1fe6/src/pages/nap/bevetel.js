@@ -2,10 +2,10 @@
 import { el } from "../../shared/components/elemek.js";
 import { arFt, ft, szakaszok, szam } from "../../shared/nap/megjelenites.js";
 import { hatraSzoveg, jelzesSzoveg, savReszek, szazalek } from "../../shared/nap/allas.js";
-import { reszben } from "../../shared/nap/osszegek.js";
+import { egeszben, reszben } from "../../shared/nap/osszegek.js";
 import { tetelIr } from "../../shared/nap/szerkesztes.js";
 import { allasa, szurt, szuroIndul } from "../../shared/nap/szuro.js";
-import { kiCsinalta } from "./ki_csinalta.js";
+import { cegSav, kiCsinalta } from "./ki_csinalta.js";
 import { beiroSor, pontok, talal } from "./mezo.js";
 import { szuroGomb } from "./szuro.js";
 
@@ -46,6 +46,7 @@ function tetelSora(c, t) {
     alatta: () => { const r = sora(), ar = r?.egysegar ?? t.egysegar ?? 0; return pontok(t.tetelszam, `${arFt(ar)}${t.egyseg ? ` / ${t.egyseg}` : ""}`, r?.mennyiseg && ft(ar * r.mennyiseg)); } });
   sor.classList.add("allasos");
   if (c.alvValaszt && reszben(t)) sor.append(kiCsinalta(c, t));
+  if (egeszben(t)) sor.append(cegSav(c, t));
   sor.append(allasSora(c, t));
   return sor;
 }

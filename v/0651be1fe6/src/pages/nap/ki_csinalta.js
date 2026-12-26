@@ -1,18 +1,28 @@
-// src/pages/nap/ki_csinalta.js – „Mi · Cég · Mindkettő” a részben kiadott tétel alatt; csak ott látszik, ahol aznap van mennyiség
+// src/pages/nap/ki_csinalta.js – „Mi · Cég · Mindkettő” a részben kiadott tétel alatt, a teljesen kiadott alatt a cég neve; csak ott látszik, ahol aznap van mennyiség
 import { el } from "../../shared/components/elemek.js";
 import { alvFigyel, beirtTetelek, CEG, MI, MIND, valasza } from "../../shared/nap/ki_csinalta.js";
 import { ft, szam } from "../../shared/nap/megjelenites.js";
 import { alvallalkozo } from "../../shared/nap/osszegek.js";
 import { szamMezo } from "./mezo.js";
 
+const aznap = (c, t) => c.sz.nap.tetelek.find((r) => r.tetel_id === t.id)?.mennyiseg || 0;
+
+/** A teljesen kiadott tétel sávja: itt nincs mit választani. */
+export function cegSav(c, t) {
+  const nev = t.alvallalkozo.trim(), sav = el("div.ki-csinalta", {}, el("div.valaszto.egy", { title: nev }, el("span.be", {}, el("span.csak-olvasonak", {}, "Alvállalkozó: "), nev)));
+  const rajzol = () => { sav.hidden = !(aznap(c, t) > 0); };
+  rajzol(); c.figyel(sav, rajzol);
+  return sav;
+}
+
 export function kiCsinalta(c, t) {
-  const menny = () => c.sz.nap.tetelek.find((r) => r.tetel_id === t.id)?.mennyiseg || 0, egyseg = t.egyseg ?? "";
+  const menny = () => aznap(c, t), egyseg = t.egyseg ?? "";
   const aranyos = () => (menny() * t.alv_resz) / 100;
   const gombok = [[MI, "Mi"], [CEG, t.alvallalkozo.trim()], [MIND, "Mindkettő"]].map(([kulcs, felirat]) => {
     const g = el("button", { type: "button", title: felirat, onclick() {
       c.sz.alv.set(t.id, { valasz: kulcs, kezi: valasza(c, t).kezi });
       c.valtozas();
-    } }, felirat);
+    } }, el("span", {}, felirat));
     return [kulcs, g];
   });
   const mezo = szamMezo(c, { nev: `Ebből a cégé: ${t.megnevezes ?? ""}, ${egyseg}`, ertek: () => valasza(c, t).kezi ?? aranyos(), ir: (v) => c.sz.alv.set(t.id, { valasz: MIND, kezi: v }) });

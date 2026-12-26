@@ -21,6 +21,7 @@ const LEJART = "Lejárt a bejelentkezésed. Lépj be újra.";
 export function zart(ut, munkak, torzs = null) {
   const tilos = () => { throw new SzerverHiba("nincs_jog", "Ez az app most csak a teszt munkához használható."); };
   if (ut.startsWith("rpc/")) return munkak.includes(torzs?.p_munka) ? ut : tilos();
+  if (torzs) return munkak.includes(torzs.munka_id) ? ut : tilos();    // új sor: a munkája a törzsben áll
   const [tabla, kerdes = ""] = ut.split("?"), q = new URLSearchParams(kerdes);
   if (tabla === "profil") return ut;
   const mezo = tabla === "munka" ? "id" : "munka_id", ertek = q.getAll(mezo);
@@ -44,12 +45,12 @@ export function kapcsolatNyit({ url, kulcs, munkak = null, tar = localStorage, h
 
   sajat = olvas()?.ki ?? null;
 
-  async function kuld(ut, beallitas = {}, jegy = null) {
+  async function kuld(ut, { prefer = null, ...beallitas } = {}, jegy = null) {
     let valasz;
     try {
       valasz = await hiv(url + ut, {
         ...beallitas, cache: "no-store", signal: AbortSignal.timeout(IDO),
-        headers: { apikey: kulcs, "Content-Type": "application/json", ...(jegy && { Authorization: `Bearer ${jegy}` }) },
+        headers: { apikey: kulcs, "Content-Type": "application/json", ...(prefer && { Prefer: prefer }), ...(jegy && { Authorization: `Bearer ${jegy}` }) },
       });
     } catch { throw new SzerverHiba("nincs_net", NINCS_NET); }
     let adat = null;
@@ -115,6 +116,8 @@ export function kapcsolatNyit({ url, kulcs, munkak = null, tar = localStorage, h
     kozben,
     get: (vegpont) => kozben(() => hivas(vegpont)),
     rpc: (nev, parameterek) => kozben(() => hivas(`rpc/${nev}`, { method: "POST", body: JSON.stringify(parameterek) }, parameterek)),
+    /** Egy új sor; a szerver visszaadja, mit tárolt. */
+    felvesz: (tabla, sor, mezok) => kozben(() => hivas(`${tabla}?select=${mezok}`, { method: "POST", prefer: "return=representation", body: JSON.stringify(sor) }, sor)),
     belep: (email, jelszo) => kozben(async () => {
       const sorszam = kijelentkezes;
       const v = await kuld("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: email.trim(), password: jelszo }) });

@@ -1,5 +1,6 @@
 // src/pages/nap/nap.js
 // A NAP: Kiadás · Bevétel · Összegzés, beírás és Mentés. Itt a keret, a piszkozat és a mentés van; a lapok külön fájlban.
+import { munkaFejlec } from "../../shared/components/fejlec.js";
 import { el, sav } from "../../shared/components/elemek.js";
 import { monogramKor } from "../../shared/components/monogram.js";
 import { alvValtozas, beirtTetelek } from "../../shared/nap/ki_csinalta.js";
@@ -7,7 +8,7 @@ import { datumCim, eltol, ft, jo } from "../../shared/nap/megjelenites.js";
 import { napOsszegek } from "../../shared/nap/osszegek.js";
 import { arNelkul, hibasSorok, valtozott } from "../../shared/nap/szerkesztes.js";
 import { visszatolt } from "../../shared/nap/visszatolt.js";
-import { beirasOlvas, elozmenyOlvas, napMent } from "../../shared/services/nap_beiras.js";
+import { beirasOlvas, elozmenyOlvas, mintaFelvesz, napMent } from "../../shared/services/nap_beiras.js";
 import { SzerverHiba } from "../../shared/services/kapcsolat.js";
 import { kikOlvas } from "../../shared/services/ki.js";
 import { napOlvas, napSzuro } from "../../shared/services/nap_szerver.js";
@@ -28,6 +29,12 @@ const NEM_MENT = {
 const nyitva = new Set();                            // a kinyitott sávok napváltás után is nyitva maradnak
 let ful = 0, nyitottMunka = null;
 
+function naptarJel() {
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+  s.setAttribute("viewBox", "0 0 16 16"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", "M1.5 4.5h13v10h-13zM1.5 7.5h13M5 1.5v4M11 1.5v4"); s.append(p);
+  return s;
+}
+
 export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, datum, ma, munkakhoz, napra, honapra, ujra, lejart, foglalt, alvValaszt = false }) {
   const ki = kapcsolat.ki(), iro = crypto.randomUUID();
   const multbol = elozmenyOlvas(kapcsolat, munka, datum).catch((hiba) => { console.error(hiba); return "hiba"; });   // nem várunk rá: a beírás előbb nyíljon meg
@@ -43,6 +50,9 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
     elozmeny: null,                                  // a többi nap mennyiségei; null: még tölt, "hiba": nem jött meg
     tetel: (id) => olvasott.tetelek.find((t) => t.id === id) ?? { id },
     savval: (kulcs, cim, ertek, tartalom) => sav(cim, ertek, tartalom, nyitva.has(kulcs), (nyit) => (nyit ? nyitva.add(kulcs) : nyitva.delete(kulcs))),
+    kinyit: (kulcs) => nyitva.add(kulcs),
+    mintaFelvesz: (sor) => mintaFelvesz(kapcsolat, munka, sor),
+    urlap: false,                                    // nyitott, még fel nem vett új tétel
     /** `fv` minden változáskor lefut, amíg `elem` a lapon van. */
     figyel: (elem, fv) => figyelok.push([elem, fv]),
     valtozas() {
@@ -152,14 +162,15 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
   const savok = el("div.savok"), beirok = (!friss.fejlec?.torolve && kik.get(datum)) || [];
   const nav = el("nav", { "aria-label": "A nap lapjai" }, gombok);
   const keret = c.gyoker = el("div.lap-nap", {},
-    el("header.fejlec", {}, el("div.felso", {}, el("button.munkanev", { type: "button", onclick: () => masMunka() }, `‹ ${olvasott.munka.megnevezes || "(névtelen)"}`), el("button.honap", { type: "button", onclick: () => havi() }, "Hónap")),
-      el("div.datumsor", {}, lepo("‹", "Előző nap", -1), el("label.datum", { onclick: () => { try { naptar.showPicker(); } catch { /* a rendszer magától nyitja */ } } }, el("span", {}, datumCim(datum, ma)), naptar), lepo("›", "Következő nap", 1))),
+    munkaFejlec(olvasott.munka.megnevezes, masMunka),
+    el("div.datumsor", {}, lepo("‹", "Előző nap", -1), el("label.datum", { onclick: () => { try { naptar.showPicker(); } catch { /* a rendszer magától nyitja */ } } }, el("span", {}, datumCim(datum, ma)), naptar), lepo("›", "Következő nap", 1),
+      el("button.honap", { type: "button", onclick: () => havi() }, naptarJel(), "Hónap")),
     beirok.length > 0 && el("div.beirta", {}, "Beírta:", beirok.map((n) => el("span", {}, monogramKor(n, true), n))),
     nav, savok, test, lab);
   szamol(); megorzes();
   valt(utkozes ? 2 : ful);
   // Itt nem szűrünk `isConnected`-re, mint a `valtozas`: a lap ilyenkor lehet, hogy még nincs a dokumentumban.
   multbol.then((m) => { c.elozmeny = m; szamol(); felso(); figyelok.forEach(([, fv]) => fv()); });
-  foglalt(() => ment || (!kesz && c.piszkos));       // beírás közben ne frissüljön magától a lap
+  foglalt(() => ment || (!kesz && (c.piszkos || c.urlap)));       // beírás közben ne frissüljön magától a lap
   return keret;
 }

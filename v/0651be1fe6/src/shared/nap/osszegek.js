@@ -12,6 +12,8 @@ export function rezsiTort(ertek) {
 
 /** A tételnek csak egy része van kiadva? */
 export const reszben = (t) => Boolean(String(t.alvallalkozo ?? "").trim()) && t.alv_resz > 0 && t.alv_resz < 100;
+/** Az egész tétel a cégé: a gépen üres (vagy 0, 100) a kiadott rész. */
+export const egeszben = (t) => Boolean(String(t.alvallalkozo ?? "").trim()) && !reszben(t);
 /** Amit aznapra beírtak a cégnek, vagy null. */
 export function beirtResz(tetel, datum) {
   const napi = tetel.alv_napok?.[datum];

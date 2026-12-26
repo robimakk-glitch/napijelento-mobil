@@ -2,6 +2,7 @@
 import { el } from "../../shared/components/elemek.js";
 import { szam } from "../../shared/nap/megjelenites.js";
 import { szamBe } from "../../shared/nap/szerkesztes.js";
+import { sima } from "../../shared/nap/szoveg.js";
 
 /** `ertek()`: a nap mostani száma, `ir(szám)`: beírja. Elírásnál a mező piros, és az `ir` NaN-t kap (mentés előtt szólunk). */
 export function szamMezo(c, { ertek, ir, nev }) {
@@ -29,7 +30,6 @@ export function beiroSor(c, { nev, alatta, egyseg, ...mezo }) {
 }
 
 export const pontok = (...reszek) => reszek.filter(Boolean).join(" · ");
-export const sima = (x) => String(x ?? "").toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
 /** Minden beírt szó szerepel-e valahol a szövegben, ékezet nélkül. */
 export const talal = (keresett, szoveg) => { const s = sima(szoveg); return sima(keresett).split(/\s+/).every((x) => s.includes(x)); };
 export const nincs = () => el("div.ures", {}, "Nincs beírva semmi.");
