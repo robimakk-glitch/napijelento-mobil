@@ -1,0 +1,11 @@
+/* src/pages/munkak/munkak.css */
+.lap-munkak { display: flex; flex-direction: column; height: 100%; }
+.lap-munkak .fejlec { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lap-munkak h1 { margin: 0; font-size: 22px; }
+.lap-munkak .ki { font-size: 14px; }
+.lap-munkak .kilep { min-height: 44px; border: 1px solid #fff; border-radius: 10px; background: none; color: #fff; font-weight: 700; padding: 0 14px; }
+.lap-munkak .munka { width: 100%; min-height: 64px; text-align: left; background: var(--lap); border: 1px solid var(--keret); border-radius: var(--sugar); padding: 11px 14px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.lap-munkak .munka span { display: block; font-size: 14px; color: var(--halvany); }
+.vissza-link { display: block; text-align: center; padding: 14px; color: var(--piros-sotet); font-weight: 700; }
+.lap-munkak .felbe { background: var(--figy-hatter); color: var(--figy-szoveg); }
+.lap-munkak .felbe span { color: inherit; }

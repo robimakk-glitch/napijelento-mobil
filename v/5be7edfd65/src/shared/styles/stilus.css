@@ -1,0 +1,32 @@
+/* src/shared/styles/stilus.css – színek, méretek és a közös elemek */
+:root {
+  --piros: #E30613; --piros-sotet: #B8050F; --piros-halvany: #FDECEE;
+  --hatter: #F7F8FA; --lap: #fff; --vonal: #E5E7EB; --keret: #9CA3AF;
+  --szoveg: #111827; --halvany: #5B6472; --nyereseg: #047857; --veszteseg: #DC2626;
+  --figy-hatter: #FEF3C7; --figy-szoveg: #7C3A0A; --fokusz: #2563EB;
+  /* a készültségi sáv színei a gépi `bevetel_fa.py`-ból (SZIN, AZNAPI, KESOBBI_KEK): a halvány az aznap beírt rész */
+  --sav: #F59E0B; --sav-aznap: #FED4A4; --sav-kesz: #059669; --sav-kesz-aznap: #86C6A7; --sav-tul-aznap: #EE9292; --sav-kesobb: #BFDBFE;
+  --sugar: 12px; --koz: 12px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--hatter); color: var(--szoveg); font: 16px/1.35 "Segoe UI", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--fokusz); outline-offset: -1px; }
+#app { height: 100dvh; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; background: var(--hatter); }
+.fejlec { flex: none; background: var(--piros); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+.fejlec button:focus-visible { outline-color: #fff; outline-offset: -3px; }
+.tartalom { flex: 1; overflow-y: auto; padding: var(--koz) var(--koz) calc(var(--koz) + env(safe-area-inset-bottom)); }
+.fo, .mas { min-height: 50px; border-radius: 10px; font-weight: 700; padding: 8px 16px; }
+.fo { background: var(--piros); color: #fff; border: 0; }
+.fo:disabled { background: #D1D5DB; color: #4B5563; cursor: default; }
+.mas { background: var(--lap); border: 1px solid var(--keret); }
+.kartya { background: var(--lap); border: 1px solid var(--vonal); border-radius: var(--sugar); margin-bottom: 10px; overflow: hidden; }
+.figy { background: var(--figy-hatter); color: var(--figy-szoveg); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 15px; }
+.ures { color: var(--halvany); font-size: 15px; padding: 10px 12px; }
+.allapot { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 16px; text-align: center; }
+.hiba-kilep { margin: 8px auto; }
+.allapot small { color: var(--halvany); font-size: 13px; }
+.monogram { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; }
+.monogram.tobb { background: #4B5563; }
