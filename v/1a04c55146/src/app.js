@@ -1,5 +1,5 @@
 // src/app.js
-// INDULÁS ÉS LAPVÁLTÁS. A cím `#/nap/<munka>/<dátum>`; dátum nélkül mindig a MAI nap (éjfél után is). A havi nézet: `#/honap/<munka>/<év-hó>`.
+// INDULÁS ÉS LAPVÁLTÁS. A cím `#/nap/<munka>/<dátum>`; dátum nélkül mindig a MAI nap (éjfél után is). A kezdőlap a havi nézet: `#/honap/<munka>/<év-hó>`.
 import { belepesLap } from "./pages/belepes/belepes.js";
 import { honapLap } from "./pages/honap/honap.js";
 import { munkakLap, varoLap } from "./pages/munkak/munkak.js";
@@ -7,6 +7,7 @@ import { napLap } from "./pages/nap/nap.js";
 import { hibaLap, toltes } from "./shared/components/elemek.js";
 import { joHonap } from "./shared/nap/honap.js";
 import { datumSzoveg, jo } from "./shared/nap/megjelenites.js";
+import { frissitesNyit } from "./shared/services/frissites.js";
 import { kapcsolatNyit, munkaZar } from "./shared/services/kapcsolat.js";
 import { munkakOlvas, profilOlvas } from "./shared/services/munkak.js";
 import { piszkozatNyit } from "./shared/services/piszkozat.js";
@@ -16,6 +17,9 @@ const FRISS = 5 * 60 * 1000;                         // ennél régebbi lapot el
 let kapcsolat = null, profil = null, sorszam = 0, rajzolva = 0, rajzoltNap = null, nezett = null;   // `nezett`: az utoljára megnyitott nap, a hónap erre gördül
 let foglalt = () => false;                           // igaz, amíg nem mentett beírás van a nyitott napon
 const piszkozat = piszkozatNyit();
+/** Új változatra csak akkor váltunk, ha a képernyőn nincs félbehagyott munka: futó kérés, beírás, mentés, nyitott beosztás vagy kitöltött mező. */
+const frissites = frissitesNyit({ szabad: () => (kapcsolat?.nyugodt() ?? true) && !foglalt() && !document.querySelector("dialog[open]") && !document.activeElement?.matches("input, select") &&
+  ![...document.querySelectorAll("form input")].some((m) => m.value) });
 
 const ma = () => datumSzoveg(new Date());
 const utolso = () => { const [ki, munka] = (localStorage.getItem(UTOLSO) ?? "").split("|"); return ki === kapcsolat.ki() ? munka : null; };
@@ -38,6 +42,7 @@ function belepes(uzenet = "") {
 }
 
 async function lap() {
+  if (frissites.valt()) return;
   const en = ++sorszam, ervenyes = () => en === sorszam;       // a közben elhagyott lap válasza ne rajzoljon
   rajzoltNap = ma(); rajzolva = Date.now(); foglalt = () => false;
   if (!kapcsolat.belepve()) return belepes();
@@ -61,13 +66,14 @@ async function lap() {
       const kesz = await honapLap({ kapcsolat, munka, honap: joHonap(kert) ? kert : ma().slice(0, 7), ma: ma(), napra: napra(munka), honapra: (h) => megy(`#/honap/${munka}/${h}`),
         felbe: piszkozat.lista(kapcsolat.ki()).filter((p) => p.munka === munka).map((p) => p.datum), munkakhoz: () => megy("#/munkak") });
       if (!ervenyes()) return;
+      localStorage.setItem(UTOLSO, `${kapcsolat.ki()}|${munka}`);
       gyoker.replaceChildren(kesz);
       return (kesz.querySelector(`[data-datum="${nezett}"]`) ?? kesz.querySelector(".ma"))?.scrollIntoView({ block: "center" });
     }
     const munkak = await munkakOlvas(kapcsolat, utolso());
     if (!ervenyes()) return;
-    if (nev !== "munkak" && munkak.length === 1) return location.replace(`#/nap/${munkak[0].id}`);
-    gyoker.replaceChildren(munkakLap({ munkak, nev: profil.nev, utolso: utolso(), felbe: piszkozat.lista(kapcsolat.ki()), ma: ma(), nyit: (id) => megy(`#/nap/${id}`), napra: (p) => megy(`#/nap/${p.munka}/${p.datum}`), kilep }));
+    if (nev !== "munkak" && munkak.length === 1) return location.replace(`#/honap/${munkak[0].id}`);
+    gyoker.replaceChildren(munkakLap({ munkak, nev: profil.nev, utolso: utolso(), felbe: piszkozat.lista(kapcsolat.ki()), ma: ma(), nyit: (id) => megy(`#/honap/${id}`), napra: (p) => megy(`#/nap/${p.munka}/${p.datum}`), kilep }));
   } catch (hiba) {
     if (!ervenyes()) return;
     if (hiba.kod === "lejart" && kapcsolat.idegen()) return location.reload();
@@ -81,6 +87,7 @@ async function lap() {
 
 async function indul() {
   gyoker.replaceChildren(toltes());
+  frissites.keres();                                 // nem várunk rá: a mostani változat közben is használható
   try {
     const v = await fetch("konfig.json", { cache: "no-store" });
     if (!v.ok) throw Object.assign(new Error("Az app nincs beállítva (hiányzik a konfig.json). Szólj a rendszergazdának."), { magyar: true });
@@ -94,7 +101,11 @@ async function indul() {
   // Másik lapon kiléptek vagy más lépett be: ez a lap se mutassa tovább az előző ember adatait.
   addEventListener("storage", () => { if (kapcsolat.idegen()) location.reload(); });
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });   // a „Vissza” gomb régi képernyőt hozna elő
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && kapcsolat.belepve() && !foglalt() && (rajzoltNap !== ma() || Date.now() - rajzolva > FRISS)) lap(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    frissites.keres();
+    if (kapcsolat.belepve() && !foglalt() && (rajzoltNap !== ma() || Date.now() - rajzolva > FRISS)) lap();
+  });
   await lap();
 }
 indul();

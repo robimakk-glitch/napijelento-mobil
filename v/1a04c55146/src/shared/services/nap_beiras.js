@@ -5,7 +5,6 @@ import { atvehetoSorok } from "../nap/szerkesztes.js";
 import { csomagKuld, fejlecOlvas, lapozva, mentesreKeszit, napSzuro } from "./nap_szerver.js";
 
 const VISSZA = 40;                                   // ennyi korábbi tételsorból áll össze a „legutóbbi tételek"
-const LEGUTOBBI = 8;
 
 async function elozoNap(kapcsolat, m, datum) {
   const utolso = (tabla, szuro = "") => kapcsolat.get(`${tabla}?${m}&datum=lt.${datum}${szuro}&select=datum&order=datum.desc&limit=1`);
@@ -28,7 +27,7 @@ export async function beirasOlvas(kapcsolat, munka, datum) {
     kapcsolat.get(`napi_tetel?${m}&datum=lt.${datum}&select=tetel_id&order=datum.desc,id&limit=${VISSZA}`),
     elozoNap(kapcsolat, m, datum),
   ]);
-  return { mintak, brigad, dijak, elozo, legutobbi: [...new Set(regiek.map((r) => r.tetel_id))].slice(0, LEGUTOBBI) };
+  return { mintak, brigad, dijak, elozo, legutobbi: [...new Set(regiek.map((r) => r.tetel_id))] };
 }
 
 /** A TÖBBI nap beírt mennyiségei tételenként, dátum szerint: Map(tétel → [[dátum, mennyiség], …]). Ebből látszik, mennyi van hátra. */

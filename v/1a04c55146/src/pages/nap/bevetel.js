@@ -1,11 +1,11 @@
-// src/pages/nap/bevetel.js – Bevétel: kereső, a mai és legutóbbi tételek, alatta a teljes költségvetés
+// src/pages/nap/bevetel.js – Bevétel: kereső, a legutóbbi tételek sávja, alatta a teljes költségvetés
 import { el } from "../../shared/components/elemek.js";
 import { arFt, ft, szakaszok, szam } from "../../shared/nap/megjelenites.js";
 import { hatraSzoveg, jelzesSzoveg, napiAllas, szazalek } from "../../shared/nap/allas.js";
 import { tetelIr } from "../../shared/nap/szerkesztes.js";
-import { beiroSor, nincs, pontok, talal } from "./mezo.js";
+import { beiroSor, pontok, talal } from "./mezo.js";
 
-const LEGFELJEBB = 50;
+const LEGFELJEBB = 50, LEGUTOBBI = 8;
 
 /** A tétel állása a nap végén, az épp beírt számmal együtt; null, amíg a többi nap nem jött meg. */
 function allasa(c, t) {
@@ -22,7 +22,7 @@ function allasSora(c, t) {
     doboz.hidden = !a || !t.megnevezes;              // a költségvetésből hiányzó tételnek nincs mihez mérni
     if (doboz.hidden) return;
     const sz = szazalek(a.osszes, teljes), tul = a.allapot === "tul", hatra = hatraSzoveg(a, teljes, egyseg), jelzes = jelzesSzoveg(a, teljes, egyseg, c.datum);
-    doboz.className = `allas ${tul || a.jelzes === "kesobb_tul" ? "tul" : a.allapot === "kesz" || a.jelzes === "kesobb_kesz" ? "kesz" : ""}`;
+    doboz.className = `allas ${tul || a.jelzes === "kesobb_tul" ? "tul" : a.allapot === "kesz" || a.jelzes === "kesobb_kesz" ? "megvan" : ""}`;
     const csik = el("i"); csik.style.width = `${Math.min(100, sz ?? 0)}%`;
     doboz.replaceChildren(el("div.allas-sav", { "aria-hidden": "true" }, csik),
       el("div.allas-sor", {}, el("span", {}, `Kész: ${szam(a.osszes, 6)} / ${szam(teljes, 6)} ${egyseg}`.trim() + (sz === null ? "" : ` (${sz}%)`)),
@@ -51,15 +51,42 @@ function tetelSora(c, t) {
   return sor;
 }
 
+/**
+ * A legutóbbi tételek sávja: elöl, ami a napon már be van írva, utána a korábbi napok tételei. Ami már a mai nap nélkül is
+ * elkészült (vagy később készül el), kimarad: ahhoz nincs mit beírni.
+ */
+function legutobbiSav(c, elok) {
+  const { sz, b } = c, beirt = (id) => sz.nap.tetelek.some((r) => r.tetel_id === id && r.mennyiseg);
+  const napi = [...new Set(sz.nap.tetelek.map((r) => r.tetel_id))];       // a megnyitáskori állapot: gépelés közben ne ugráljanak a sorok
+  const vanHatra = (t) => {
+    if (!(c.elozmeny instanceof Map)) return true;
+    const a = napiAllas({ korabbi: t.korabbi || 0, elozmeny: c.elozmeny.get(t.id) ?? [], datum: c.datum, mai: 0, teljes: t.mennyiseg || 0 });
+    return !["kesz", "tul"].includes(a.allapot) && !["kesobb_kesz", "kesobb_tul"].includes(a.jelzes);
+  };
+  const lista = () => [...napi, ...b.legutobbi.filter((id) => !napi.includes(id) && elok.has(id) && (beirt(id) || vanHatra(elok.get(id)))).slice(0, LEGUTOBBI)];
+  const db = el("span"), darab = () => { db.textContent = `${lista().length} tétel`; };
+  darab(); c.figyel(db, darab);
+  return c.savval("legutobbi", "Legutóbbi tételek", db, () => {
+    const doboz = el("div");
+    let mostani = null;
+    const rajzol = () => {                           // csak akkor épül újra, ha a többi nap adata megjött, és épp nem ide írnak
+      const idk = lista(), uj = idk.join();
+      if (uj === mostani || doboz.contains(document.activeElement)) return;
+      mostani = uj;
+      doboz.replaceChildren(...(idk.length ? idk.map((id) => tetelSora(c, c.tetel(id))) : [el("div.ures", {}, "Itt a legutóbb használt, még nem kész tételek jelennek meg.")]));
+    };
+    rajzol(); c.figyel(doboz, rajzol);
+    return [doboz];
+  });
+}
+
 export function bevetelLap(c) {
-  const { olvasott: { koltsegvetes }, sz, b } = c, lista = el("div");
+  const { olvasott: { koltsegvetes } } = c, elok = new Map(koltsegvetes.map((t) => [t.id, t])), lista = el("div");
   const nemJott = el("div.figy", { role: "status", hidden: c.elozmeny !== "hiba" }, "Most nem látszik, miből mennyi van hátra: nem jöttek meg a többi nap adatai. Beírni és menteni így is tudsz.");
   c.figyel(nemJott, () => { nemJott.hidden = c.elozmeny !== "hiba"; });
   const alap = () => {
-    const napi = new Set(sz.nap.tetelek.map((r) => r.tetel_id)), elok = new Map(koltsegvetes.map((t) => [t.id, t]));
-    const felso = [...[...napi].map((id) => c.tetel(id)), ...b.legutobbi.filter((id) => !napi.has(id) && elok.has(id)).map((id) => elok.get(id))];
     let resz = null;
-    return [el("section.kartya", {}, el("h3", {}, "Mai és legutóbbi tételek"), felso.length ? felso.map((t) => tetelSora(c, t)) : nincs()),
+    return [legutobbiSav(c, elok),
       el("h2", {}, "Teljes költségvetés"),
       ...(koltsegvetes.length ? szakaszok(koltsegvetes).flatMap((s, i) => {
         const cim = s.resz && s.resz !== resz ? el("h2.resz", {}, s.resz) : null;

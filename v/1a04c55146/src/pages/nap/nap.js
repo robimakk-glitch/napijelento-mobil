@@ -52,7 +52,12 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
     savval: (kulcs, cim, ertek, tartalom) => sav(cim, ertek, tartalom, nyitva.has(kulcs), (nyit) => (nyit ? nyitva.add(kulcs) : nyitva.delete(kulcs))),
     /** `fv` minden változáskor lefut, amíg `elem` a lapon van. */
     figyel: (elem, fv) => figyelok.push([elem, fv]),
-    valtozas() { szamol(); megorzes(); figyelok = figyelok.filter(([e, fv]) => e.isConnected && (fv(), true)); felso(); },
+    valtozas() {
+      szamol(); megorzes();
+      const regi = figyelok; figyelok = [];          // a közben újraépülő sorok ide jelentkeznek be, ne vesszenek el
+      figyelok = [...regi.filter(([e, fv]) => e.isConnected && (fv(), true)), ...figyelok];
+      felso();
+    },
     rajzol: () => valt(ful, false),
     elvet() { if (confirm("Elveted a nem mentett beírást? Nem lehet visszahozni.")) { piszkozat.torol(ki, munka, datum, iro); kesz = true; ujra(); } },
   };
@@ -109,10 +114,10 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
     ment = true; c.uzenet = ""; keret.inert = true; mentGomb.disabled = true; mentGomb.textContent = "Mentés folyamatban…";
     let eredmeny;
     try {
-      eredmeny = await napMent(kapcsolat, { munka, datum, olvasott, uj: sz.nap, kiNev }, fuggok, () => {
+      eredmeny = await kapcsolat.kozben(() => napMent(kapcsolat, { munka, datum, olvasott, uj: sz.nap, kiNev }, fuggok, () => {
         megorzes();                                  // otthagyott lap ne küldjön, ha a napot már egy újabb lap írja: az ütközne vele
         if (mase) throw new SzerverHiba("szerver", "Ezt a napot egy másik lapon írod tovább.");
-      });
+      }));
     } catch (hiba) {
       eredmeny = { hiba };
     } finally {

@@ -30,7 +30,7 @@
 .lap-nap .allas-sav i { display: block; height: 100%; background: var(--nyereseg); }
 .lap-nap .allas-sor { display: flex; justify-content: space-between; gap: 2px 10px; flex-wrap: wrap; }
 .lap-nap .allas-sor b { color: var(--szoveg); }
-.lap-nap .allas.kesz b { color: var(--nyereseg); }
+.lap-nap .allas.megvan b { color: var(--nyereseg); }
 .lap-nap .allas.tul b, .lap-nap .allas.tul .jelzes { color: var(--veszteseg); }
 .lap-nap .allas.tul .allas-sav i { background: var(--veszteseg); }
 .lap-nap .sor > b { flex: none; white-space: nowrap; }
