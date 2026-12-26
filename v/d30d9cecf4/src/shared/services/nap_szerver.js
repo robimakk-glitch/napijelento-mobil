@@ -30,9 +30,9 @@ export async function fejlecOlvas(kapcsolat, szuro) {
  * hivatkozhat rájuk, és a nevük meg a díjuk is kell. Ahol az `sql/38` még nem futott le, ott a részben kiadott tétel
  * két oszlopa hiányzik (gépi párja: `kesobbi`). Minden olvasáskor újra megpróbáljuk, mert közben lefuthat.
  */
-async function tetelekOlvas(kapcsolat, munka) {
+export async function tetelekOlvas(kapcsolat, munka) {
   const alap = `tetel?munka_id=eq.${encodeURIComponent(munka)}` +
-    "&select=id,tetelszam,megnevezes,mennyiseg,egyseg,egysegar,szekcio,torolve,alvallalkozo,alv_dij";
+    "&select=id,tetelszam,megnevezes,mennyiseg,egyseg,egysegar,korabbi,szekcio,torolve,alvallalkozo,alv_dij";
   let sorok;
   try { sorok = await lapozva(kapcsolat, `${alap},alv_resz,alv_napok`); } catch (e) {
     if (e.reszlet !== "42703") throw e;              // 42703: nincs ilyen oszlop
@@ -46,7 +46,7 @@ async function tetelekOlvas(kapcsolat, munka) {
 }
 
 /** Elvett hozzáférésnél a szerver nem hibát ad, hanem ÜRES listát: ezt nem szabad üres napnak hinni. */
-async function munkaOlvas(kapcsolat, munka) {
+export async function munkaOlvas(kapcsolat, munka) {
   const sorok = await kapcsolat.get(`munka?id=eq.${encodeURIComponent(munka)}&select=id,megnevezes,rezsi_szazalek`);
   if (!sorok?.length) throw new SzerverHiba("nincs_jog", "Ez a munka nem érhető el: törölték, vagy már nincs hozzá jogod.");
   return sorok[0];

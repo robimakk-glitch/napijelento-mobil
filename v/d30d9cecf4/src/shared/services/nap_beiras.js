@@ -31,6 +31,17 @@ export async function beirasOlvas(kapcsolat, munka, datum) {
   return { mintak, brigad, dijak, elozo, legutobbi: [...new Set(regiek.map((r) => r.tetel_id))].slice(0, LEGUTOBBI) };
 }
 
+/** A TÖBBI nap beírt mennyiségei tételenként, dátum szerint: Map(tétel → [[dátum, mennyiség], …]). Ebből látszik, mennyi van hátra. */
+export async function elozmenyOlvas(kapcsolat, munka, datum) {
+  const sorok = await lapozva(kapcsolat, `napi_tetel?munka_id=eq.${encodeURIComponent(munka)}&select=tetel_id,datum,mennyiseg`), ki = new Map();
+  for (const r of sorok.sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0))) {
+    if (r.datum === datum || !r.mennyiseg) continue;
+    if (!ki.has(r.tetel_id)) ki.set(r.tetel_id, []);
+    ki.get(r.tetel_id).push([r.datum, r.mennyiseg]);
+  }
+  return ki;
+}
+
 /**
  * Mentés, megszakadt előzmények után is. `fuggok`: a korábbi, válasz nélkül maradt mentések paraméterei. Ha valamelyik
  * mégis felment, arra építünk rá, különben a SAJÁT mentésünk ütközésnek látszana. A hívó tartja meg a listát (a

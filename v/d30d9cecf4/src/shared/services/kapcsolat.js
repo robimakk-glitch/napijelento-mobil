@@ -37,6 +37,8 @@ export function munkaZar(munkak) {
 
 export function kapcsolatNyit({ url, kulcs, munkak = null, tar = localStorage, hiv = (...a) => fetch(...a), most = () => Date.now() }) {
   let sajat = null;                                  // akié ez a lap; másik lapon beléphet más is
+  let fut = 0;                                       // futó műveletek: ezeket oldalcsere nem vághatja félbe
+  const kozben = async (fv) => { fut++; try { return await fv(); } finally { fut--; } };
   let kijelentkezes = 0;                             // a kilépés UTÁN befutó válasz ne léptessen vissza
   const olvas = () => { try { return JSON.parse(tar.getItem(TAR)); } catch { return null; } };
 
@@ -108,9 +110,12 @@ export function kapcsolatNyit({ url, kulcs, munkak = null, tar = localStorage, h
     ki: () => sajat,
     /** Másik lapon kiléptek vagy más lépett be: ezt a lapot újra kell tölteni. */
     idegen: () => (olvas()?.ki ?? null) !== sajat,
-    get: (vegpont) => hivas(vegpont),
-    rpc: (nev, parameterek) => hivas(`rpc/${nev}`, { method: "POST", body: JSON.stringify(parameterek) }, parameterek),
-    async belep(email, jelszo) {
+    /** Nem fut kérés. Félbevágott jegymegújításnál a régi jegy már elhasznált, az új pedig elveszne: ki lenne léptetve. */
+    nyugodt: () => fut === 0,
+    kozben,
+    get: (vegpont) => kozben(() => hivas(vegpont)),
+    rpc: (nev, parameterek) => kozben(() => hivas(`rpc/${nev}`, { method: "POST", body: JSON.stringify(parameterek) }, parameterek)),
+    belep: (email, jelszo) => kozben(async () => {
       const sorszam = kijelentkezes;
       const v = await kuld("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: email.trim(), password: jelszo }) });
       if (v.ok && v.adat?.access_token) { eltesz(v.adat, sorszam); return; }
@@ -120,9 +125,9 @@ export function kapcsolatNyit({ url, kulcs, munkak = null, tar = localStorage, h
       if (ok === "email_not_confirmed") throw new SzerverHiba("belepes", "Az e-mail-címed még nincs megerősítve. Szólj a rendszergazdának.");
       if (ok === "user_banned") throw new SzerverHiba("belepes", "Ezt a fiókot letiltották. Szólj a rendszergazdának.");
       throw new SzerverHiba("szerver", `A szerver most nem léptet be (${v.status}). Próbáld újra.`, ok);
-    },
+    }),
     /** `scope=local`: csak ez a telefon lép ki. Az alapértelmezés a gépi programot is kiléptetné. */
-    async kilep() {
+    kilep: () => kozben(async () => {
       const m = olvas();
       kijelentkezes++;
       sajat = null;
@@ -136,6 +141,6 @@ export function kapcsolatNyit({ url, kulcs, munkak = null, tar = localStorage, h
         }
         if (jegy) await kuld("/auth/v1/logout?scope=local", { method: "POST", keepalive: true }, jegy);
       } catch { /* net nélkül is ki kell tudni lépni */ }
-    },
+    }),
   };
 }

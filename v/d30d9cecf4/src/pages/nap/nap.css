@@ -1,7 +1,9 @@
 /* src/pages/nap/nap.css */
 .lap-nap { display: flex; flex-direction: column; height: 100%; }
 .lap-nap .fejlec { padding: env(safe-area-inset-top) 6px 4px; }
-.lap-nap .munkanev { display: block; width: 100%; min-height: 44px; border: 0; background: none; text-align: left; padding: 0 8px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lap-nap .felso { display: flex; align-items: center; }
+.lap-nap .honap { flex: none; min-height: 40px; border: 1px solid #fff; border-radius: 10px; background: none; font-size: 15px; font-weight: 700; padding: 0 12px; margin: 4px 6px 0 4px; }
+.lap-nap .munkanev { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; text-align: left; padding: 0 8px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lap-nap .datumsor { display: flex; align-items: center; }
 .lap-nap .lepo { width: 48px; height: 46px; border: 0; background: none; font-size: 30px; line-height: 1; flex: none; }
 .lap-nap .datum { position: relative; flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; text-align: center; cursor: pointer; }
@@ -21,6 +23,16 @@
 .lap-nap .sav-ertek { flex: none; white-space: nowrap; }
 .lap-nap .sav i { font-style: normal; display: inline-block; width: 20px; text-align: right; }
 .lap-nap .sor { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--vonal); padding: 8px 12px; min-height: 52px; }
+.lap-nap .sor.allasos { flex-wrap: wrap; row-gap: 6px; }
+.lap-nap .allas { flex: 0 0 100%; font-size: 14px; color: var(--halvany); }
+.lap-nap .allas[hidden] { display: none; }
+.lap-nap .allas-sav { height: 6px; border-radius: 3px; background: var(--vonal); overflow: hidden; margin-bottom: 4px; }
+.lap-nap .allas-sav i { display: block; height: 100%; background: var(--nyereseg); }
+.lap-nap .allas-sor { display: flex; justify-content: space-between; gap: 2px 10px; flex-wrap: wrap; }
+.lap-nap .allas-sor b { color: var(--szoveg); }
+.lap-nap .allas.kesz b { color: var(--nyereseg); }
+.lap-nap .allas.tul b, .lap-nap .allas.tul .jelzes { color: var(--veszteseg); }
+.lap-nap .allas.tul .allas-sav i { background: var(--veszteseg); }
 .lap-nap .sor > b { flex: none; white-space: nowrap; }
 .lap-nap .nev { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lap-nap .nev small { display: block; font-size: 13px; color: var(--halvany); }
@@ -58,7 +70,13 @@
 .lap-nap .tag { gap: 6px; }
 .lap-nap .tag .szam { width: 58px; text-align: center; padding: 0 2px; }
 .lap-nap .lp { flex: none; width: 46px; height: 46px; border: 1px solid var(--keret); border-radius: 10px; background: var(--lap); font-size: 22px; font-weight: 700; padding: 0; }
-.lap-nap .mind { width: calc(100% - 24px); margin: 10px 12px; min-height: 46px; }
+.lap-nap .brigadfej { display: flex; background: var(--piros-halvany); }
+.lap-nap .brigadfej .sav { flex: 1; min-width: 0; padding-left: 0; }
+.lap-nap .pipa-hely { flex: none; display: flex; align-items: center; padding: 0 10px 0 12px; cursor: pointer; }
+.lap-nap .pipa-negyzet { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--piros); cursor: pointer; }
+.lap-nap .tag .nev { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.lap-nap .tag .nev span { min-width: 0; }
+@media (max-width: 350px) { .lap-nap .tag .lp { width: 38px; } .lap-nap .tag .szam { width: 46px; } }
 .lap-nap .kesz { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 48px 16px; }
 .lap-nap .kesz h2 { margin: 0; font-size: 22px; outline: 0; }
 .lap-nap .pipa { width: 76px; height: 76px; border-radius: 50%; background: var(--nyereseg); color: #fff; font-size: 42px; line-height: 76px; }
