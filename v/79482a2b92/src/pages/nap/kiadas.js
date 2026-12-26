@@ -73,7 +73,7 @@ function atvetel(c) {
   const { sz, b, datum, ma } = c;
   if (!b.elozo || !Sz.atveheto(sz.nap)) return null;
   const { brigad, koltsegek } = Sz.atvehetoSorok(b.elozo), gep = koltsegek.filter((r) => r.kategoria_id >= 2).length;
-  const mi = [letszam({ brigad: brigad.filter((r) => r.kategoria_id < 2) }), gep && `${gep} gép`].filter(Boolean).join(", ") || "a kézzel beírt bérek";
+  const mi = [letszam({ brigad: brigad.filter((r) => r.kategoria_id < 2), koltsegek }, b), gep && `${gep} gép`].filter(Boolean).join(", ") || "a kézzel beírt bérek";
   const gomb = el("button.atvetel", { type: "button", onclick: () => {
     if (!Sz.atveheto(sz.nap)) return;                // közben kézzel írtak be embert vagy gépet: azt nem írhatja felül
     const kimaradt = Sz.elozoAtvesz(sz, b.elozo, datum, b.brigad, b.mintak);
@@ -85,7 +85,7 @@ function atvetel(c) {
 }
 
 export function kiadasLap(c) {
-  const { sz } = c, felirat = () => letszam(sz.nap) || "Még senki nincs beírva";
+  const { sz } = c, felirat = () => letszam(sz.nap, c.b) || "Még senki nincs beírva";
   return [
     atvetel(c),
     el("button.brigad", { type: "button", onclick: () => { const l = brigadLap(c); c.gyoker.append(l); l.showModal(); } },

@@ -5,7 +5,7 @@ import { sajatMentes } from "../../shared/nap/csomag.js";
 import { datumCim, eltol, ft, jo } from "../../shared/nap/megjelenites.js";
 import { napOsszegek } from "../../shared/nap/osszegek.js";
 import { arNelkul, hibasSorok, ujSzerkesztes, valtozott } from "../../shared/nap/szerkesztes.js";
-import { beirasOlvas, napMent } from "../../shared/services/nap_beiras.js";
+import { beirasOlvas, elozmenyOlvas, napMent } from "../../shared/services/nap_beiras.js";
 import { SzerverHiba } from "../../shared/services/kapcsolat.js";
 import { napOlvas } from "../../shared/services/nap_szerver.js";
 import { bevetelLap } from "./bevetel.js";
@@ -36,8 +36,9 @@ function visszatolt(olvasott, p) {
   return { olvasott: { ...olvasott, fejlec: p.fejlec, nap: p.eredeti }, sz: ujSzerkesztes(p.eredeti, p.nap, p.alap), fuggok: p.fuggok, utkozes: olvasott.fejlec };
 }
 
-export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, datum, ma, munkakhoz, napra, ujra, lejart, foglalt }) {
+export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, datum, ma, munkakhoz, napra, honapra, ujra, lejart, foglalt }) {
   const ki = kapcsolat.ki(), iro = crypto.randomUUID();
+  const multbol = elozmenyOlvas(kapcsolat, munka, datum).catch((hiba) => { console.error(hiba); return "hiba"; });   // nem várunk rá: a beírás előbb nyíljon meg
   const [friss, b] = await Promise.all([napOlvas(kapcsolat, munka, datum), beirasOlvas(kapcsolat, munka, datum)]);
   if (!ervenyes()) return null;                      // közben elhagyott lap ne vegye át a piszkozatot a láthatótól
   if (nyitottMunka !== munka) { nyitva.clear(); ful = 0; nyitottMunka = munka; }
@@ -46,6 +47,7 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
 
   const c = {
     olvasott, b, sz, datum, ma, o: null, piszkos: false, uzenet: "", gyoker: null,
+    elozmeny: null,                                  // a többi nap mennyiségei; null: még tölt, "hiba": nem jött meg
     tetel: (id) => olvasott.tetelek.find((t) => t.id === id) ?? { id },
     savval: (kulcs, cim, ertek, tartalom) => sav(cim, ertek, tartalom, nyitva.has(kulcs), (nyit) => (nyit ? nyitva.add(kulcs) : nyitva.delete(kulcs))),
     /** `fv` minden változáskor lefut, amíg `elem` a lapon van. */
@@ -72,7 +74,7 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
   }
 
   const elhagy = (hova) => (...a) => { if (!(tarHiba && !kesz) || confirm("A beírást nem tudtam félretenni. Ha továbblépsz, elvész. Továbblépsz?")) hova(...a); };
-  const masNap = elhagy(napra), masMunka = elhagy(munkakhoz), megmaradt = () => (tarHiba ? "A beírásod csak ezen az oldalon van meg, ne zárd be." : "A beírásod megmaradt.");
+  const masNap = elhagy(napra), masMunka = elhagy(munkakhoz), havi = elhagy(honapra), megmaradt = () => (tarHiba ? "A beírásod csak ezen az oldalon van meg, ne zárd be." : "A beírásod megmaradt.");
   const test = el("main.tartalom"), lab = el("div.lab"), osszegek = FULEK.map(() => el("b"));
   const gombok = FULEK.map((nev, i) => el("button", { type: "button", onclick: () => lapra(i) }, nev, osszegek[i]));
   const mentGomb = el("button.fo", { type: "button", onclick: () => mentes() }, "Mentés");
@@ -145,11 +147,13 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
   const savok = el("div.savok");
   const nav = el("nav", { "aria-label": "A nap lapjai" }, gombok);
   const keret = c.gyoker = el("div.lap-nap", {},
-    el("header.fejlec", {}, el("button.munkanev", { type: "button", onclick: () => masMunka() }, `‹ ${olvasott.munka.megnevezes || "(névtelen)"}`),
+    el("header.fejlec", {}, el("div.felso", {}, el("button.munkanev", { type: "button", onclick: () => masMunka() }, `‹ ${olvasott.munka.megnevezes || "(névtelen)"}`), el("button.honap", { type: "button", onclick: () => havi() }, "Hónap")),
       el("div.datumsor", {}, lepo("‹", "Előző nap", -1), el("label.datum", { onclick: () => { try { naptar.showPicker(); } catch { /* a rendszer magától nyitja */ } } }, el("span", {}, datumCim(datum, ma)), naptar), lepo("›", "Következő nap", 1))),
     nav, savok, test, lab);
   szamol(); megorzes();
   valt(utkozes ? 2 : ful);
+  // Itt nem szűrünk `isConnected`-re, mint a `valtozas`: a lap ilyenkor lehet, hogy még nincs a dokumentumban.
+  multbol.then((m) => { c.elozmeny = m; figyelok.forEach(([, fv]) => fv()); });
   foglalt(() => ment || (!kesz && c.piszkos));       // beírás közben ne frissüljön magától a lap
   return keret;
 }

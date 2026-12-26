@@ -14,7 +14,28 @@ const NINCS_NET = "Nem érem el a szervert. Nézd meg, van-e internet, és prób
 const VEGE = ["validation_failed", "refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "user_banned"];
 const LEJART = "Lejárt a bejelentkezésed. Lépj be újra.";
 
-export function kapcsolatNyit({ url, kulcs, tar = localStorage, hiv = (...a) => fetch(...a), most = () => Date.now() }) {
+/**
+ * PRÓBAÜZEM ZÁRJA: ha a `konfig.json` felsorol munkákat, az app csak azokat olvashatja és írhatja, akármihez van joga a
+ * belépett embernek. Minden adatkérés itt megy át; amiről nem látszik, melyik munkáé, az nem mehet el.
+ */
+export function zart(ut, munkak, torzs = null) {
+  const tilos = () => { throw new SzerverHiba("nincs_jog", "Ez az app most csak a teszt munkához használható."); };
+  if (ut.startsWith("rpc/")) return munkak.includes(torzs?.p_munka) ? ut : tilos();
+  const [tabla, kerdes = ""] = ut.split("?"), q = new URLSearchParams(kerdes);
+  if (tabla === "profil") return ut;
+  const mezo = tabla === "munka" ? "id" : "munka_id", ertek = q.getAll(mezo);
+  if (tabla === "munka" && !ertek.length) return `${ut}&id=in.(${munkak.join(",")})`;
+  return ertek.length === 1 && munkak.some((m) => ertek[0] === `eq.${m}`) ? ut : tilos();
+}
+
+/** A konfig `munkak` mezője: egy lista (zárva) vagy a kimondott "mind". Ami hiányzik vagy hibás, az nem kapcsolhatja ki a zárat. */
+export function munkaZar(munkak) {
+  if (munkak === "mind") return null;
+  if (Array.isArray(munkak) && munkak.length && munkak.every((m) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(m))) return munkak;
+  throw Object.assign(new Error("Az app hibásan van beállítva (konfig.json: munkak). Szólj a rendszergazdának."), { magyar: true });
+}
+
+export function kapcsolatNyit({ url, kulcs, munkak = null, tar = localStorage, hiv = (...a) => fetch(...a), most = () => Date.now() }) {
   let sajat = null;                                  // akié ez a lap; másik lapon beléphet más is
   let kijelentkezes = 0;                             // a kilépés UTÁN befutó válasz ne léptessen vissza
   const olvas = () => { try { return JSON.parse(tar.getItem(TAR)); } catch { return null; } };
@@ -66,7 +87,8 @@ export function kapcsolatNyit({ url, kulcs, tar = localStorage, hiv = (...a) => 
     return folyamatban;
   }
 
-  async function hivas(ut, beallitas) {
+  async function hivas(ut, beallitas, torzs) {
+    if (munkak) ut = zart(ut, munkak, torzs);
     let m = enyem();
     if (!m) throw new SzerverHiba("lejart", LEJART);
     if (most() >= m.lejar) m = await frissit(m.jegy);
@@ -87,7 +109,7 @@ export function kapcsolatNyit({ url, kulcs, tar = localStorage, hiv = (...a) => 
     /** Másik lapon kiléptek vagy más lépett be: ezt a lapot újra kell tölteni. */
     idegen: () => (olvas()?.ki ?? null) !== sajat,
     get: (vegpont) => hivas(vegpont),
-    rpc: (nev, parameterek) => hivas(`rpc/${nev}`, { method: "POST", body: JSON.stringify(parameterek) }),
+    rpc: (nev, parameterek) => hivas(`rpc/${nev}`, { method: "POST", body: JSON.stringify(parameterek) }, parameterek),
     async belep(email, jelszo) {
       const sorszam = kijelentkezes;
       const v = await kuld("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: email.trim(), password: jelszo }) });

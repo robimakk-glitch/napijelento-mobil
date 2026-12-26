@@ -95,6 +95,10 @@ export function atszamol(ertek, meMost, me, ora) {
   return kerek(meje(me) === "óra" ? ertek * ora : ertek / ora);
 }
 
+/** Napban mért-e a nap brigádsora; ugyanaz az egység, mint a beosztás listáján. `b`: a munka árlistája és brigádja. */
+export const napban = (nap, r, b) => tagEgyseg(nap, b.mintak, r.kategoria_id, r.megnevezes,
+  meje((b.brigad.find((t) => teljes(t) === teljes(r)) ?? b.brigad.find(azonos(r.kategoria_id, r.megnevezes)))?.me)) === "nap";
+
 /** A tag egysége az ÁRÉ: a nap sora, aztán az árlista, végül a törzs (`_ar_egysege`). */
 function tagEgyseg(nap, mintak, kat, nev, sajat) {
   for (const e of [nap.koltsegek.find(azonos(kat, nev))?.egyseg, mintak.find(azonos(kat, nev))?.egyseg]) {
