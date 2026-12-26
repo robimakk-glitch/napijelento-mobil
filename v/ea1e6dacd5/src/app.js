@@ -1,0 +1,89 @@
+// src/app.js
+// INDULÁS ÉS LAPVÁLTÁS. A cím `#/nap/<munka>/<dátum>`; dátum nélkül mindig a MAI nap (éjfél után is).
+import { belepesLap } from "./pages/belepes/belepes.js";
+import { munkakLap, varoLap } from "./pages/munkak/munkak.js";
+import { napLap } from "./pages/nap/nap.js";
+import { hibaLap, toltes } from "./shared/components/elemek.js";
+import { datumSzoveg, jo } from "./shared/nap/megjelenites.js";
+import { kapcsolatNyit, munkaZar } from "./shared/services/kapcsolat.js";
+import { munkakOlvas, profilOlvas } from "./shared/services/munkak.js";
+import { piszkozatNyit } from "./shared/services/piszkozat.js";
+
+const gyoker = document.getElementById("app"), UTOLSO = "napi.utolso";
+const FRISS = 5 * 60 * 1000;                         // ennél régebbi lapot előtérbe kerüléskor újraolvasunk
+let kapcsolat = null, profil = null, sorszam = 0, rajzolva = 0, rajzoltNap = null;
+let foglalt = () => false;                           // igaz, amíg nem mentett beírás van a nyitott napon
+const piszkozat = piszkozatNyit();
+
+const ma = () => datumSzoveg(new Date());
+const utolso = () => { const [ki, munka] = (localStorage.getItem(UTOLSO) ?? "").split("|"); return ki === kapcsolat.ki() ? munka : null; };
+const megy = (cim) => { if (location.hash === cim) lap(); else location.hash = cim; };
+
+async function kilep() {
+  if (piszkozat.lista(kapcsolat.ki()).length && !confirm("Van nem mentett napod. Ha kilépsz, a beírás elvész. Kilépsz?")) return;
+  piszkozat.urit();
+  localStorage.removeItem(UTOLSO);
+  await Promise.race([kapcsolat.kilep(), new Promise((k) => setTimeout(k, 3000))]);
+  piszkozat.urit();
+  location.replace(location.pathname);               // új lap: a memóriában se maradjon adat
+}
+
+function belepes(uzenet = "") {
+  profil = null;
+  gyoker.replaceChildren(belepesLap({ uzenet, belep: async (email, jelszo) => { await kapcsolat.belep(email, jelszo); piszkozat.urit(kapcsolat.ki()); lap(); } }));
+}
+
+async function lap() {
+  const en = ++sorszam, ervenyes = () => en === sorszam;       // a közben elhagyott lap válasza ne rajzoljon
+  rajzoltNap = ma(); rajzolva = Date.now(); foglalt = () => false;
+  if (!kapcsolat.belepve()) return belepes();
+  gyoker.replaceChildren(toltes());
+  try {
+    const olvasott = profil ?? await profilOlvas(kapcsolat);
+    if (!ervenyes()) return;
+    profil = olvasott;
+    if (!profil?.aktiv) { profil = null; return gyoker.replaceChildren(varoLap({ ujra: lap, kilep })); }
+    const [, nev, munka, kert] = location.hash.split("/");
+    if (nev === "nap" && /^[0-9a-f-]{36}$/i.test(munka ?? "")) {
+      const datum = jo(kert) ? kert : ma();
+      const kesz = await napLap({ kapcsolat, piszkozat, ervenyes, kiNev: profil.nev, munka, datum, ma: ma(), ujra: () => { if (ervenyes()) megy(datum === ma() ? `#/nap/${munka}` : `#/nap/${munka}/${datum}`); },
+        lejart: (uzenet) => { if (ervenyes()) { sorszam++; belepes(uzenet); } }, foglalt: (fv) => { if (ervenyes()) foglalt = fv; },
+        munkakhoz: () => megy("#/munkak"), napra: (d) => megy(d === ma() ? `#/nap/${munka}` : `#/nap/${munka}/${d}`) });
+      if (!ervenyes()) return;
+      localStorage.setItem(UTOLSO, `${kapcsolat.ki()}|${munka}`);
+      return gyoker.replaceChildren(kesz);
+    }
+    const munkak = await munkakOlvas(kapcsolat, utolso());
+    if (!ervenyes()) return;
+    if (nev !== "munkak" && munkak.length === 1) return location.replace(`#/nap/${munkak[0].id}`);
+    gyoker.replaceChildren(munkakLap({ munkak, nev: profil.nev, utolso: utolso(), felbe: piszkozat.lista(kapcsolat.ki()), ma: ma(), nyit: (id) => megy(`#/nap/${id}`), napra: (p) => megy(`#/nap/${p.munka}/${p.datum}`), kilep }));
+  } catch (hiba) {
+    if (!ervenyes()) return;
+    if (hiba.kod === "lejart" && kapcsolat.idegen()) return location.reload();
+    if (hiba.kod === "lejart") return belepes(hiba.message);
+    const elemek = [hibaLap(hiba, lap)];
+    if (location.hash.startsWith("#/nap/")) elemek.push(Object.assign(document.createElement("a"), { href: "#/munkak", className: "vissza-link", textContent: "Vissza a munkákhoz" }));
+    elemek.push(Object.assign(document.createElement("button"), { type: "button", className: "mas hiba-kilep", textContent: "Kilépés", onclick: kilep }));
+    gyoker.replaceChildren(...elemek);
+  }
+}
+
+async function indul() {
+  gyoker.replaceChildren(toltes());
+  try {
+    const v = await fetch("konfig.json", { cache: "no-store" });
+    if (!v.ok) throw Object.assign(new Error("Az app nincs beállítva (hiányzik a konfig.json). Szólj a rendszergazdának."), { magyar: true });
+    const { url, kulcs, munkak } = await v.json();
+    kapcsolat = kapcsolatNyit({ url: url.replace(/\/+$/, ""), kulcs, munkak: munkaZar(munkak) });
+  } catch (hiba) {
+    if (hiba instanceof TypeError) Object.assign(hiba, { message: "Nem érem el az oldalt. Nézd meg, van-e internet.", magyar: true });
+    return gyoker.replaceChildren(hibaLap(hiba, indul));
+  }
+  addEventListener("hashchange", lap);
+  // Másik lapon kiléptek vagy más lépett be: ez a lap se mutassa tovább az előző ember adatait.
+  addEventListener("storage", () => { if (kapcsolat.idegen()) location.reload(); });
+  addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });   // a „Vissza” gomb régi képernyőt hozna elő
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && kapcsolat.belepve() && !foglalt() && (rajzoltNap !== ma() || Date.now() - rajzolva > FRISS)) lap(); });
+  await lap();
+}
+indul();

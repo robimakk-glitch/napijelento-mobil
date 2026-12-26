@@ -1,0 +1,69 @@
+/* src/pages/nap/nap.css */
+.lap-nap { display: flex; flex-direction: column; height: 100%; }
+.lap-nap .fejlec { padding: env(safe-area-inset-top) 6px 4px; }
+.lap-nap .munkanev { display: block; width: 100%; min-height: 44px; border: 0; background: none; text-align: left; padding: 0 8px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lap-nap .datumsor { display: flex; align-items: center; }
+.lap-nap .lepo { width: 48px; height: 46px; border: 0; background: none; font-size: 30px; line-height: 1; flex: none; }
+.lap-nap .datum { position: relative; flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; text-align: center; cursor: pointer; }
+.lap-nap .datum input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.lap-nap .datum:focus-within { outline: 3px solid #fff; outline-offset: -3px; border-radius: 8px; }
+.lap-nap nav { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--lap); border-bottom: 1px solid var(--vonal); }
+.lap-nap nav button { min-width: 0; min-height: 62px; border: 0; border-bottom: 4px solid transparent; background: none; padding: 6px 2px 2px; font-size: 15px; color: var(--halvany); }
+.lap-nap nav b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lap-nap nav b:not([class]) { color: var(--szoveg); }
+.lap-nap nav .be { border-color: var(--piros); color: var(--piros-sotet); font-weight: 700; }
+.lap-nap .nyereseg { color: var(--nyereseg); }
+.lap-nap .veszteseg { color: var(--veszteseg); }
+.lap-nap h2 { font-size: 16px; margin: 14px 2px 8px; }
+.lap-nap h2.resz { color: var(--piros-sotet); }
+.lap-nap h3 { margin: 0; padding: 10px 12px; font-size: 16px; }
+.lap-nap .sav { width: 100%; min-height: 50px; border: 0; background: var(--piros-halvany); color: var(--piros-sotet); font-weight: 700; text-align: left; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.lap-nap .sav-ertek { flex: none; white-space: nowrap; }
+.lap-nap .sav i { font-style: normal; display: inline-block; width: 20px; text-align: right; }
+.lap-nap .sor { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--vonal); padding: 8px 12px; min-height: 52px; }
+.lap-nap .sor > b { flex: none; white-space: nowrap; }
+.lap-nap .nev { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lap-nap .nev small { display: block; font-size: 13px; color: var(--halvany); }
+.lap-nap .szam { flex: none; width: 88px; height: 44px; text-align: right; border: 1px solid var(--keret); border-radius: 8px; padding: 0 8px; font-weight: 700; background: var(--lap); }
+.lap-nap .szam.hibas { border: 2px solid var(--veszteseg); background: var(--piros-halvany); }
+.lap-nap .egyseg { flex: none; width: 34px; font-size: 14px; color: var(--halvany); overflow-wrap: anywhere; }
+.lap-nap .atvetel, .lap-nap .brigad { width: 100%; min-height: 62px; text-align: left; background: var(--lap); border: 1px solid var(--keret); border-radius: var(--sugar); padding: 10px 14px; margin-bottom: 10px; }
+.lap-nap .atvetel { border: 2px solid var(--piros); }
+.lap-nap .atvetel b { color: var(--piros-sotet); }
+.lap-nap .atvetel span, .lap-nap .brigad span { display: block; font-size: 14px; color: var(--halvany); }
+.lap-nap .brigad { display: flex; align-items: center; justify-content: space-between; }
+.lap-nap .brigad i { font-style: normal; font-size: 24px; color: var(--halvany); }
+.lap-nap .tovabbi { width: 100%; min-height: 48px; border: 0; border-top: 1px solid var(--vonal); background: none; color: var(--piros-sotet); font-weight: 700; text-align: left; padding: 8px 12px; }
+.lap-nap .kereso-hely { padding: 10px 12px 0; border-top: 1px solid var(--vonal); }
+.lap-nap .fuvar { border-top: 1px solid var(--vonal); }
+.lap-nap .fuvar .sor:first-child { border: 0; }
+.lap-nap select { flex: 1; min-width: 0; height: 44px; font: inherit; font-weight: 700; color: inherit; border: 1px solid var(--keret); border-radius: 8px; background: var(--lap); padding: 0 8px; }
+.lap-nap select:focus-visible { outline: 3px solid var(--fokusz); outline-offset: -1px; }
+.lap-nap .torol, .lap-nap .elvet { min-height: 44px; border: 0; background: none; color: var(--piros-sotet); font-weight: 700; padding: 0 8px; }
+.lap-nap .elvet { display: block; margin: 4px auto; }
+.lap-nap nav[hidden] { display: none; }
+.lap-nap .savok { flex: none; background: var(--hatter); padding: 0 var(--koz); }
+.lap-nap .savok .figy { margin: 10px 0 0; }
+.lap-nap .figy .mas { display: block; width: 100%; margin-top: 10px; color: var(--szoveg); }
+.lap-nap .figy .link { border: 0; background: none; padding: 8px 0; min-height: 44px; font-weight: 700; text-decoration: underline; }
+.lap-nap .lab { flex: none; background: var(--lap); border-top: 1px solid var(--vonal); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.lap-nap .lab .fo { flex: 2; }
+.lap-nap .lab .mas { flex: 1; }
+.lap-nap .lapka { width: 100%; max-width: 640px; max-height: 92dvh; margin: auto auto 0; border: 0; border-radius: 18px 18px 0 0; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); background: var(--hatter); color: inherit; }
+.lap-nap .lapka[open] { display: flex; flex-direction: column; }
+.lap-nap .lapka::backdrop { background: #0008; }
+.lap-nap .lapka h2 { margin: 0 2px 10px; font-size: 18px; }
+.lap-nap .lapka-test { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 10px; }
+.lap-nap .lapka .fo { flex: none; }
+.lap-nap .tag { gap: 6px; }
+.lap-nap .tag .szam { width: 58px; text-align: center; padding: 0 2px; }
+.lap-nap .lp { flex: none; width: 46px; height: 46px; border: 1px solid var(--keret); border-radius: 10px; background: var(--lap); font-size: 22px; font-weight: 700; padding: 0; }
+.lap-nap .mind { width: calc(100% - 24px); margin: 10px 12px; min-height: 46px; }
+.lap-nap .kesz { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 48px 16px; }
+.lap-nap .kesz h2 { margin: 0; font-size: 22px; outline: 0; }
+.lap-nap .pipa { width: 76px; height: 76px; border-radius: 50%; background: var(--nyereseg); color: #fff; font-size: 42px; line-height: 76px; }
+.lap-nap .kereso { width: 100%; height: 48px; border: 1px solid var(--keret); border-radius: 10px; padding: 0 12px; background: var(--lap); margin-bottom: 10px; }
+.lap-nap .nagy { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--vonal); }
+.lap-nap .nagy:first-child { border: 0; }
+.lap-nap .apro { padding-top: 0; border: 0; font-size: 14px; color: var(--halvany); }
+.lap-nap .fo-sor { font-size: 20px; font-weight: 700; }
