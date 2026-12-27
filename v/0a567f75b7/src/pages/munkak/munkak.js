@@ -4,8 +4,14 @@ import { monogramKor } from "../../shared/components/monogram.js";
 import { datumCim, szam } from "../../shared/nap/megjelenites.js";
 import { csoportok } from "../../shared/nap/munka_lista.js";
 
-const fejlec = (nev, kilep) => el("header.fejlec", {}, el("div", {}, el("h1", {}, "Munkák"), nev && el("div.ki", {}, nev)),
+const fejlec = (cim, alcim, kilep) => el("header.fejlec", {}, el("div", {}, el("h1", {}, cim), alcim && el("div.ki", {}, alcim)),
   el("button.kilep", { type: "button", onclick: kilep }, "Kilépés"));
+
+/** A keresztnév csak kéttagú névnél egyértelmű (vezetéknév elöl); más névnél a teljes név áll. */
+export function koszones(nev, ora) {
+  const tagok = (nev ?? "").trim().split(/\s+/).filter(Boolean), kit = tagok.length === 2 && !/\.$/.test(tagok[0]) ? tagok[1] : tagok.join(" ");
+  return `${ora >= 4 && ora < 10 ? "Jó reggelt" : ora >= 10 && ora < 18 ? "Jó napot" : "Jó estét"}${kit && !kit.includes("@") ? `, ${kit}` : ""}!`;
+}
 
 const nyitott = new Map();                            // költséghely → nyitva van-e; a hónapból visszatérve is így marad
 /** Új belépéskor: a következő ember ne az előző nyitva hagyott sorait lássa. */
@@ -57,7 +63,7 @@ function csoportSor({ kulcs, munkak }, sorok, nyitva) {
 }
 
 /** A lista azonnal látszik; a számok külön kérésben jönnek, és a visszaadott `szamok(Map | null)` írja be őket. */
-export function munkakLap({ munkak, nev, utolso, felbe = [], ma, nyit, napra, kilep }) {
+export function munkakLap({ munkak, nev, utolso, felbe = [], ma, nyit, napra, kilep, ora = new Date().getHours() }) {
   const nevek = new Map(munkak.map((m) => [m.id, m.megnevezes || "(névtelen)"])), sorok = new Map(), fejek = [];
   const sor = (m, csoportban) => { const s = munkaSor(m, { csoportban, nyit, legutobb: m.id === utolso && munkak.length > 1 }); sorok.set(m.id, s); return s; };
   const kartyak = csoportok(munkak).map((cs) => {
@@ -68,7 +74,7 @@ export function munkakLap({ munkak, nev, utolso, felbe = [], ma, nyit, napra, ki
   });
   const uzenet = el("div.figy", { role: "status", hidden: true }, "A készültség és az eredmény most nem érhető el. A munkák megnyithatók.");
   return {
-    elem: el("div.lap-munkak", {}, fejlec(nev, kilep), el("main.tartalom", {},
+    elem: el("div.lap-munkak.kepes", {}, fejlec(koszones(nev, ora), `${munkak.length} futó munka`, kilep), el("div.kep", {}), el("main.tartalom", {},
       felbe.filter((p) => nevek.has(p.munka)).map((p) => el("button.felbe", { type: "button", onclick: () => napra(p) },
         el("b", {}, `Nem mentett nap: ${datumCim(p.datum, ma)}`), el("span", {}, nevek.get(p.munka)))),
       uzenet, munkak.length ? kartyak : el("div.allapot", {}, "Nincs hozzád rendelt futó munka. Az építésvezető vagy a rendszergazda tud hozzáadni."))),
@@ -81,7 +87,7 @@ export function munkakLap({ munkak, nev, utolso, felbe = [], ma, nyit, napra, ki
 }
 
 export function varoLap({ ujra, kilep }) {
-  return el("div.lap-munkak", {}, fejlec("", kilep), el("main.tartalom", {}, el("div.allapot", {},
+  return el("div.lap-munkak", {}, fejlec("Munkák", "", kilep), el("main.tartalom", {}, el("div.allapot", {},
     el("b", {}, "A fiókod jóváhagyásra vár"), "A rendszergazda engedélyezése után látod a munkáidat.",
     el("button.fo", { type: "button", onclick: ujra }, "Megnézem újra"))));
 }

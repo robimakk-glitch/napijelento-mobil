@@ -1,11 +1,14 @@
-// src/pages/belepes/belepes.js – Belépés: fent kép, alatta a két mező; gépeléskor a kép összehúzódik, hogy a gomb is látsszon
+// src/pages/belepes/belepes.js – Belépés: fent kép, alatta a két mező; nyitott billentyűzetnél a kép összehúzódik, hogy a gomb is látsszon
 import { el } from "../../shared/components/elemek.js";
 import { vonalJel } from "../../shared/components/jel.js";
 
 const LEVEL = "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.500 7.500 12 13l8.500-5.500", LAKAT = "M7 10.500h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 10.500v-3a4 4 0 0 1 8 0v3";
 const SZEM = "M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0", ATHUZVA = `${SZEM}M4 20 20 4`;
 
-export function belepesLap({ uzenet, belep }) {
+/** Nyitva van-e a képernyő-billentyűzet: a látható rész jóval alacsonyabb a lapnál (a böngésző eltűnő sávja legfeljebb ~100 képpont). */
+export const billentyuzet = (lathato, teljes) => teljes - lathato > 150;
+
+export function belepesLap({ uzenet, belep, kepernyo = window.visualViewport }) {
   const hiba = el("div.figy", { role: "alert", hidden: !uzenet }, uzenet);
   const email = el("input", { id: "email", type: "email", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true });
   const jelszo = el("input", { id: "jelszo", type: "password", autocomplete: "current-password", autocapitalize: "none", autocorrect: "off", spellcheck: "false", required: true });
@@ -35,8 +38,17 @@ export function belepesLap({ uzenet, belep }) {
   } }, el("h2", {}, "Belépés"), hiba, el("label", { for: "email" }, "E-mail-cím"), el("div.mezo", {}, vonalJel(24, LEVEL), email),
   el("label", { for: "jelszo" }, "Jelszó"), el("div.mezo", {}, vonalJel(24, LAKAT), jelszo, szem), gomb,
   el("p", {}, "Ugyanaz a fiók, mint a gépi programban. Új fiókot vagy elfelejtett jelszót a rendszergazda intéz."));
-  // ⚠ A kép a mező elhagyásakor SEM nyílik vissza: a gomb elcsúszna az ujj alól, és a koppintás elveszne.
-  const lap = el("div.lap-belepes", { onfocusin: (e) => { if (e.target === email || e.target === jelszo) lap.classList.add("ir"); } },
-    el("header.kep", {}, el("h1", {}, "Napi jelentő")), el("main.lapka", {}, urlap));
+  const lap = el("div.lap-belepes", {}, el("header.kep", {}, el("h1", {}, "Napi jelentő")), el("main.lapka", {}, urlap));
+  // ⚠ A billentyűzet dönt, nem a fókusz: a jelszókezelő kitöltése is fókuszt ad, és a kép billentyűzet nélkül is eltűnt.
+  // Visszanyíláskor várunk, hogy a gomb ne csússzon el az ujj alól.
+  let ora = 0;
+  const igazit = () => {
+    if (lap.isConnected) voltLapon = true; else if (voltLapon) return kepernyo.removeEventListener("resize", igazit);
+    clearTimeout(ora);
+    if (billentyuzet(kepernyo.height * kepernyo.scale, document.documentElement.clientHeight)) lap.classList.add("ir");
+    else ora = setTimeout(() => lap.classList.remove("ir"), 300);
+  };
+  let voltLapon = false;
+  kepernyo?.addEventListener("resize", igazit);
   return lap;
 }
