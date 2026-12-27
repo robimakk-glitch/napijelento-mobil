@@ -1,0 +1,113 @@
+/* src/shared/styles/stilus.css – színek, méretek és a közös elemek */
+:root {
+  --piros: #E30613; --piros-sotet: #B8050F; --piros-halvany: #FDECEE;
+  --hatter: #F7F8FA; --lap: #fff; --vonal: #E5E7EB; --keret: #9CA3AF;
+  --szoveg: #111827; --halvany: #5B6472; --nyereseg: #047857; --veszteseg: #DC2626;
+  --figy-hatter: #FEF3C7; --figy-szoveg: #7C3A0A; --fokusz: #2563EB;
+  /* a készültségi sáv színei a gépi `bevetel_fa.py`-ból (SZIN, AZNAPI, KESOBBI_KEK): a halvány az aznap beírt rész */
+  --sav: #F59E0B; --sav-aznap: #FED4A4; --sav-kesz: #059669; --sav-kesz-aznap: #86C6A7; --sav-tul-aznap: #EE9292; --sav-kesobb: #BFDBFE;
+  --sugar: 12px; --koz: 12px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--hatter); color: var(--szoveg); font: 16px/1.35 "Segoe UI", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--fokusz); outline-offset: -1px; }
+#app { height: 100dvh; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; background: var(--hatter); }
+.fejlec { flex: none; background: var(--piros); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+.fejlec button:focus-visible { outline-color: #fff; outline-offset: -3px; }
+/* INDÍTÓ KÉPERNYŐ (a felhasználó terve): a kamera beszáll a finiserbe, az ülésből lassan elindul, és közben áttűnik a kész lapra.
+   Az index.html-ben áll, és az időzítése itt van, hogy már a program betöltése előtt fusson; csak a végét (`vege`) indítja az app.js.
+   Lassú netnél a vezetés megy tovább. A `.fulke` áll, az `.ut` (ugyanaz a kép, a szélvédőre vágva) a horizontból közeledik. */
+.indito { position: fixed; inset: 0; z-index: 5; isolation: isolate; overflow: hidden; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; align-items: center; color: #fff; text-align: center;
+  background: #D90612; padding: calc(60px + env(safe-area-inset-top)) 20px calc(46px + env(safe-area-inset-bottom)); }
+.indito::before, .indito::after { content: ""; position: absolute; inset: 0; z-index: -3; }
+.indito::before { inset: 12% 0 0; background: url(../../../../../kep/hatter-ef231f3c95.webp) 41% 100% / cover no-repeat; transform-origin: 53% 37%; animation: beszall 1.5s .5s cubic-bezier(.5, 0, .6, .7) both; }
+.indito::after { z-index: -2; background: linear-gradient(#D90612 14%, rgba(217, 6, 18, .9) 19%, rgba(224, 14, 26, .35) 30%, transparent 42%, transparent 70%, rgba(15, 18, 24, .75)); animation: elhalvanyul .5s .9s both; }
+.indito b { font-size: 38px; line-height: 1.25; letter-spacing: -.6px; text-shadow: 0 1px 8px rgba(60, 0, 5, .45); animation: elhalvanyul .25s .6s both; }
+.indito p { margin: 0; font-weight: 700; text-shadow: 0 1px 5px #000; }
+.indito i { display: block; position: relative; overflow: hidden; width: 150px; height: 4px; margin: 12px auto 0; border-radius: 2px; background: rgba(255, 255, 255, .35); }
+/* egyszer telik meg, egyenletesen: 2,9 mp alatt 88%-ig, a `vege` ugyanazzal a sebességgel fejezi be; lassú netnél közben alig halad, hogy ne mutasson készet */
+.indito i::before, .indito.vege i::after { content: ""; position: absolute; inset: 0; border-radius: 2px; background: #fff; animation: csik 15s both; }
+.indito.vege i::after { animation: csikvege .4s linear both; }
+.ules { position: absolute; inset: -1px; z-index: -1; overflow: hidden; animation: megjelenik .45s 1.65s ease-out both; }
+.fulke { position: absolute; left: 50%; top: 50%; aspect-ratio: 756 / 1344; min-width: 101%; min-height: 101%; transform: translate(-50%, -50%); background: url(../../../../../kep/ules-16072bd08a.webp) 0 0 / 100% 100%; animation: helyere .7s 1.65s ease-out both, razkodik .16s 2.35s linear infinite; }
+.ut { position: absolute; inset: 0; clip-path: polygon(0.0% 22.9%, 66.1% 22.9%, 70.5% 26.0%, 70.5% 30.7%, 75.7% 30.9%, 76.2% 32.9%, 79.6% 33.2%, 79.6% 45.5%, 77.8% 46.5%, 78.0% 51.3%, 77.0% 53.3%, 77.2% 56.4%, 70.8% 54.5%, 66.1% 53.1%, 58.2% 53.7%, 50.0% 57.9%, 33.3% 58.0%, 22.8% 53.3%, 16.5% 53.0%, 0.0% 56.4%); }
+.ut::before { content: ""; position: absolute; inset: 0; background: url(../../../../../kep/ules-16072bd08a.webp) 0 0 / 100% 100%; transform-origin: 54% 41.2%; animation: halad 14s 2.2s linear both; }
+/* az első képkocka áll, amíg a képek és a változat-ellenőrzés nincs kész (app.js) */
+.indito:not(.mehet), .indito:not(.mehet) *, .indito:not(.mehet)::before, .indito:not(.mehet)::after, .indito:not(.mehet) *::before { animation-play-state: paused; }
+.indito.vege { opacity: 0; pointer-events: none; transition: opacity .9s ease-in-out; }
+@keyframes beszall { to { transform: translate(-3%, 12%) scale(6.5); } }
+@keyframes elhalvanyul { to { opacity: 0; } }
+@keyframes megjelenik { from { opacity: 0; } }
+@keyframes helyere { from { scale: 1.18; } }
+@keyframes razkodik { 25% { translate: .4px .8px; } 50% { translate: -.3px -.5px; } 75% { translate: .3px -.8px; } }
+@keyframes halad { 0% { transform: none; animation-timing-function: ease-in; } 7% { transform: scale(1.05); } 100% { transform: scale(2.4); } }
+@keyframes csik { 0% { transform: translateX(-100%); animation-timing-function: linear; } 19.33% { transform: translateX(-12%); animation-timing-function: ease-out; } 100% { transform: translateX(-3%); } }
+@keyframes csikvege { from { transform: translateX(-12%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .indito::before, .indito::after, .indito b { animation: none; } .ules { display: none; } }
+noscript { position: relative; z-index: 6; }
+.munkafej { padding: env(safe-area-inset-top) 0 0; }
+.vissza { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; border: 0; background: none; text-align: left; padding: 8px 12px; }
+.vissza-kor { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--piros-sotet); display: grid; place-items: center; }
+.vissza-kor::before { content: ""; width: 11px; height: 11px; border-left: 3px solid; border-bottom: 3px solid; transform: rotate(45deg); margin-left: 4px; }
+.vissza-szoveg { min-width: 0; }
+.vissza-szoveg b { display: block; font-size: 18px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vissza-szoveg small { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tartalom { flex: 1; overflow-y: auto; padding: var(--koz) var(--koz) calc(var(--koz) + env(safe-area-inset-bottom)); }
+.fo, .mas { min-height: 50px; border-radius: 10px; font-weight: 700; padding: 8px 16px; }
+.fo { background: var(--piros); color: #fff; border: 0; }
+.fo:disabled { background: #D1D5DB; color: #4B5563; cursor: default; }
+.mas { background: var(--lap); border: 1px solid var(--keret); }
+.kartya { background: var(--lap); border: 1px solid var(--vonal); border-radius: var(--sugar); margin-bottom: 10px; overflow: hidden; }
+.figy { background: var(--figy-hatter); color: var(--figy-szoveg); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 15px; }
+.ures { color: var(--halvany); font-size: 15px; padding: 10px 12px; }
+.allapot { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 16px; text-align: center; }
+.hiba-kilep { margin: 8px auto; }
+.allapot small { color: var(--halvany); font-size: 13px; }
+.monogram { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; }
+/* két lapon is használt elemek: gyűrű, sáv, kereső, készültségi csík, alulról nyíló lapka és űrlapja */
+.gyuru { --kesz: 0; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: conic-gradient(var(--piros) calc(var(--kesz) * 1%), var(--vonal) 0); }
+.gyuru span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--lap); font-size: 12px; font-weight: 700; }
+.sav { width: 100%; min-height: 50px; border: 0; background: var(--piros-halvany); color: var(--piros-sotet); font-weight: 700; text-align: left; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sav-ertek { flex: none; white-space: nowrap; }
+.sav i { font-style: normal; display: inline-block; width: 20px; text-align: right; }
+.allas-sav { display: flex; height: 8px; border-radius: 4px; background: var(--vonal); overflow: hidden; margin-bottom: 4px; }
+.allas-sav i { flex: none; height: 100%; background: var(--sav); }
+.allas-sav .aznap { background: var(--sav-aznap); }
+.allas-sav .kesobb { background: var(--sav-kesobb); }
+.allas-sav.kesz { --sav: var(--sav-kesz); --sav-aznap: var(--sav-kesz-aznap); }
+.allas-sav.tul { --sav: var(--veszteseg); --sav-aznap: var(--sav-tul-aznap); }
+dialog.lapka { width: 100%; max-width: 640px; max-height: 92dvh; margin: auto auto 0; border: 0; border-radius: 18px 18px 0 0; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); background: var(--hatter); color: inherit; }
+dialog.lapka[open] { display: flex; flex-direction: column; }
+dialog.lapka::backdrop { background: #0008; }
+dialog.lapka h2 { margin: 0 2px 10px; font-size: 18px; }
+.lapka-test { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 10px; }
+.lapka .fo { flex: none; }
+dialog.lapka form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.urlap-mezo { display: block; min-width: 0; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.lapka .urlap-mezo input, .lapka .urlap-mezo select { display: block; width: 100%; height: 46px; margin-top: 4px; border: 1px solid var(--keret); border-radius: 10px; background: var(--lap); padding: 0 12px; font-size: 16px; font-weight: 400; }
+.lapka .urlap-mezo input.hibas { border: 2px solid var(--veszteseg); background: var(--piros-halvany); }
+.urlap-harom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.urlap-tipp { margin: 0 2px; font-size: 14px; color: var(--halvany); }
+.urlap-gombok { display: flex; gap: 8px; }
+.urlap-gombok .fo { flex: 2; }
+.urlap-gombok .mas { flex: 1; }
+dialog.lapka .figy { overflow-wrap: anywhere; }
+dialog.lapka .figy.hiba { background: var(--piros-halvany); color: var(--piros-sotet); }
+.kereso { width: 100%; height: 48px; border: 1px solid var(--keret); border-radius: 10px; padding: 0 12px; background: var(--lap); margin-bottom: 10px; }
+.keresosor { display: flex; gap: 8px; margin-bottom: 10px; }
+.keresosor .kereso { flex: 1; min-width: 0; margin: 0; }
+.lapka .urlap-ketto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.lapka .urlap-pipa { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 2px 8px; font-size: 15px; }
+.lapka .urlap-pipa input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--piros); }
+.lapka .ertekek { background: var(--lap); border: 1px solid var(--vonal); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 15px; }
+.lapka .ertekek[hidden], .lapka .figy[hidden], .lapka .urlap-tipp[hidden] { display: none; }
+.lapka .ertekek div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+.lapka .ertekek div > :last-child { text-align: right; }
+.lapka .ertekek s { color: var(--halvany); text-decoration: none; }
+.lapka .urlap-tipp p { margin: 0 0 4px; }
+.lapka .urlap-tipp .eros { color: var(--figy-szoveg); font-weight: 700; }
+.uj-kv { flex: none; height: 48px; border: 1px solid var(--piros); border-radius: 10px; background: var(--piros-halvany); color: var(--piros-sotet); font-size: 15px; font-weight: 700; padding: 0 12px; white-space: nowrap; }
+.csak-olvasonak { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
