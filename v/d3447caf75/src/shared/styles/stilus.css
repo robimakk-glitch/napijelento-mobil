@@ -23,7 +23,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--fokusz); ou
 .indito { position: fixed; inset: 0; z-index: 5; isolation: isolate; overflow: hidden; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; align-items: center; color: #fff; text-align: center;
   background: #D90612; padding: calc(60px + env(safe-area-inset-top)) 20px calc(46px + env(safe-area-inset-bottom)); }
 .indito::before, .indito::after { content: ""; position: absolute; inset: 0; z-index: -3; }
-.indito::before { inset: 12% 0 0; background: url(hatter.webp) 41% 100% / cover no-repeat; transform-origin: 53% 37%; animation: beszall 1.5s .5s cubic-bezier(.5, 0, .6, .7) both; }
+.indito::before { inset: 12% 0 0; background: url(../../../../../kep/hatter-ef231f3c95.webp) 41% 100% / cover no-repeat; transform-origin: 53% 37%; animation: beszall 1.5s .5s cubic-bezier(.5, 0, .6, .7) both; }
 .indito::after { z-index: -2; background: linear-gradient(#D90612 14%, rgba(217, 6, 18, .9) 19%, rgba(224, 14, 26, .35) 30%, transparent 42%, transparent 70%, rgba(15, 18, 24, .75)); animation: elhalvanyul .5s .9s both; }
 .indito b { font-size: 38px; line-height: 1.25; letter-spacing: -.6px; text-shadow: 0 1px 8px rgba(60, 0, 5, .45); animation: elhalvanyul .25s .6s both; }
 .indito p { margin: 0; font-weight: 700; text-shadow: 0 1px 5px #000; }
@@ -32,9 +32,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--fokusz); ou
 .indito i::before, .indito.vege i::after { content: ""; position: absolute; inset: 0; border-radius: 2px; background: #fff; animation: csik 15s both; }
 .indito.vege i::after { animation: csikvege .4s linear both; }
 .ules { position: absolute; inset: -1px; z-index: -1; overflow: hidden; animation: megjelenik .45s 1.65s ease-out both; }
-.fulke { position: absolute; left: 50%; top: 50%; aspect-ratio: 756 / 1344; min-width: 101%; min-height: 101%; transform: translate(-50%, -50%); background: url(ules.webp) 0 0 / 100% 100%; animation: helyere .7s 1.65s ease-out both, razkodik .16s 2.35s linear infinite; }
+.fulke { position: absolute; left: 50%; top: 50%; aspect-ratio: 756 / 1344; min-width: 101%; min-height: 101%; transform: translate(-50%, -50%); background: url(../../../../../kep/ules-16072bd08a.webp) 0 0 / 100% 100%; animation: helyere .7s 1.65s ease-out both, razkodik .16s 2.35s linear infinite; }
 .ut { position: absolute; inset: 0; clip-path: polygon(0.0% 22.9%, 66.1% 22.9%, 70.5% 26.0%, 70.5% 30.7%, 75.7% 30.9%, 76.2% 32.9%, 79.6% 33.2%, 79.6% 45.5%, 77.8% 46.5%, 78.0% 51.3%, 77.0% 53.3%, 77.2% 56.4%, 70.8% 54.5%, 66.1% 53.1%, 58.2% 53.7%, 50.0% 57.9%, 33.3% 58.0%, 22.8% 53.3%, 16.5% 53.0%, 0.0% 56.4%); }
-.ut::before { content: ""; position: absolute; inset: 0; background: url(ules.webp) 0 0 / 100% 100%; transform-origin: 54% 41.2%; animation: halad 14s 2.2s linear both; }
+.ut::before { content: ""; position: absolute; inset: 0; background: url(../../../../../kep/ules-16072bd08a.webp) 0 0 / 100% 100%; transform-origin: 54% 41.2%; animation: halad 14s 2.2s linear both; }
+/* az első képkocka áll, amíg a képek és a változat-ellenőrzés nincs kész (app.js) */
+.indito:not(.mehet), .indito:not(.mehet) *, .indito:not(.mehet)::before, .indito:not(.mehet)::after, .indito:not(.mehet) *::before { animation-play-state: paused; }
 .indito.vege { opacity: 0; pointer-events: none; transition: opacity .9s ease-in-out; }
 @keyframes beszall { to { transform: translate(-3%, 12%) scale(6.5); } }
 @keyframes elhalvanyul { to { opacity: 0; } }

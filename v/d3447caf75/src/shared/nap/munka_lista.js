@@ -43,7 +43,7 @@ export function csoportok(munkak) {
     ...[...rend.filter(([, m]) => m.length === 1).map(([, m]) => m[0]), ...nelkul].map((m) => ({ kulcs: null, munkak: [m] }))];
 }
 
-/** Lezárt munkák költséghelyenként, a legutóbb lezárt elöl: [{ kulcs, sorok: [{ munka, nap, becsult, szamok }], eredmeny }].
+/** Lezárt munkák költséghelyenként, a legutóbb lezárt elöl, a végén egy csoportban (`kulcs: null`) azok, amelyeknek nincs párjuk: [{ kulcs, sorok: [{ munka, nap, becsult, szamok }], eredmeny }].
     `nap`: a lezárás napja (sql/41); ahol nincs meg, az utolsó beírt nap (`becsult`). Hiányos összeg helyett az `eredmeny` null. */
 export function lezartCsoportok(lezart, szamok) {
   const szerint = new Map(), ujabb = (a, b) => (b.nap ?? "").localeCompare(a.nap ?? "");
@@ -51,7 +51,9 @@ export function lezartCsoportok(lezart, szamok) {
     const adat = szamok?.get(munka.id) ?? null, nap = munka.lezarva ? datumSzoveg(new Date(munka.lezarva)) : adat?.utolsoNap ?? null, k = koltseghelyKulcs(munka.koltseghely);
     szerint.set(k, [...(szerint.get(k) ?? []), { munka, nap, becsult: !munka.lezarva && Boolean(nap), szamok: adat }]);
   }
-  return [...szerint].map(([kulcs, sorok]) => ({ kulcs, sorok: sorok.sort((a, b) => ujabb(a, b) || nevSorrend(a.munka.megnevezes ?? "", b.munka.megnevezes ?? "")),
+  const egyedi = [];
+  for (const [k, sorok] of szerint) if (k === "" || sorok.length === 1) { egyedi.push(...sorok); szerint.delete(k); }
+  return [...szerint, ...(egyedi.length ? [[null, egyedi]] : [])].map(([kulcs, sorok]) => ({ kulcs, sorok: sorok.sort((a, b) => ujabb(a, b) || nevSorrend(a.munka.megnevezes ?? "", b.munka.megnevezes ?? "")),
     eredmeny: sorok.every((s) => s.szamok) ? sorok.reduce((o, s) => o + s.szamok.eredmeny, 0) : null }))
-    .sort((a, b) => ujabb(a.sorok[0], b.sorok[0]) || nevSorrend(a.kulcs, b.kulcs));
+    .sort((a, b) => (a.kulcs === null) - (b.kulcs === null) || ujabb(a.sorok[0], b.sorok[0]) || nevSorrend(a.kulcs, b.kulcs));
 }

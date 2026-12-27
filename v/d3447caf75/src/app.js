@@ -14,8 +14,19 @@ import { munkaAllapotIr, munkakOlvas, munkaSzamokOlvas, profilOlvas } from "./sh
 import { piszkozatNyit } from "./shared/services/piszkozat.js";
 
 const gyoker = document.getElementById("app"), UTOLSO = "napi.utolso";
-const INDITO = 2900, ATTUNES = 900, kezdet = performance.now();       // ms
+const INDITO = 2900, ATTUNES = 900, ALLO = 400, KEPRE = 4000, VALTASRA = 2000;       // ms
 let indito = document.querySelector(".indito"), inditoVege = null, atugrik = false;
+const varj = (ms) => new Promise((k) => setTimeout(k, ms));
+/** A képek letöltve és kicsomagolva; hiba vagy lassú net sem tarthatja fel az indulást. */
+const kepek = Promise.race([Promise.all([...document.querySelectorAll('link[rel="preload"][as="image"]')].map((l) => { const k = new Image(); k.src = l.href; return k.decode().catch(() => {}); })), varj(KEPRE)]);
+let mozgas = null;                                   // a mozgás kezdete: ígéret, a kezdés idejével
+/** Új kiadás után a képek újra letöltődnek: addig az első képkocka áll. Amennyit állt, annyival rövidebb a kezdő szünete. */
+const mozgasIndul = () => (mozgas ??= kepek.then(() => {
+  const allt = Math.min(ALLO, performance.now());
+  indito?.getAnimations?.({ subtree: true }).forEach((a) => { a.currentTime = allt; });
+  indito?.classList.add("mehet");
+  return performance.now() - allt;
+}));
 indito?.addEventListener("click", () => { atugrik = true; inditoVege?.(); });
 const FRISS = 5 * 60 * 1000;                         // ennél régebbi lapot előtérbe kerüléskor újraolvasunk
 let alvValaszt = false;                              // a konfig kapcsolója: a „Mi · Cég · Mindkettő” csak az sql/39 lefutása után menthető
@@ -39,7 +50,7 @@ function rajzol(...elemek) {
   gyoker.replaceChildren(...elemek);
   if (!indito || inditoVege) return;
   inditoVege = () => { indito?.classList.add("vege"); setTimeout(() => { indito?.remove(); indito = null; }, ATTUNES); };
-  setTimeout(inditoVege, atugrik ? 0 : Math.max(0, INDITO - (performance.now() - kezdet)));
+  if (atugrik) inditoVege(); else mozgasIndul().then((kezdet) => setTimeout(inditoVege, Math.max(0, INDITO - (performance.now() - kezdet))));
 }
 
 async function kilep() {
@@ -140,7 +151,9 @@ async function indul() {
   // Más oldal keretében láthatatlanul az app fölé lehetne csalni a koppintást; ezt a tárhelyen fejléccel nem tudjuk tiltani.
   if (window.top !== window.self) return rajzol("Az app más oldalba ágyazva nem indul el. Nyisd meg külön.");
   gyoker.replaceChildren(toltes());
-  frissites.keres();                                 // nem várunk rá: a mostani változat közben is használható
+  // Induláskor előbb a változat: ha a mozgás közben váltanánk át, az egész elölről kezdődne. Lassú netnél nem várunk rá tovább.
+  if (!mozgas && await Promise.race([frissites.keres(), varj(VALTASRA)]) === true) await varj(10000);       // közben betölt az új oldal
+  mozgasIndul();
   try {
     const v = await fetch("konfig.json", { cache: "no-store" });
     if (!v.ok) throw Object.assign(new Error("Az app nincs beállítva (hiányzik a konfig.json). Szólj a rendszergazdának."), { magyar: true });
