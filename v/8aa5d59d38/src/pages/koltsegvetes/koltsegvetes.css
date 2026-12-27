@@ -1,0 +1,21 @@
+/* src/pages/koltsegvetes/koltsegvetes.css */
+.lap-koltsegvetes { display: flex; flex-direction: column; height: 100%; }
+.lap-koltsegvetes h2 { font-size: 16px; margin: 14px 2px 8px; }
+.lap-koltsegvetes h2.resz { color: var(--piros-sotet); }
+.lap-koltsegvetes .osszesen { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
+.lap-koltsegvetes .osszesen small { display: block; font-size: 13px; color: var(--halvany); }
+.lap-koltsegvetes .osszesen strong { font-size: 24px; line-height: 1.2; }
+.lap-koltsegvetes .osszesen .gyuru { flex: none; }
+.lap-koltsegvetes .tetel { border-top: 1px solid var(--vonal); padding: 10px 12px; }
+.lap-koltsegvetes .tetel:first-child { border-top: 0; }
+.lap-koltsegvetes .tetel-fej { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 7px; }
+.lap-koltsegvetes .nev { flex: 1; min-width: 0; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.lap-koltsegvetes .nev small { display: block; font-size: 13px; font-weight: 400; color: var(--halvany); margin-top: 2px; }
+.lap-koltsegvetes .javitas { flex: none; min-height: 44px; border: 1px solid var(--keret); border-radius: 10px; background: var(--lap); color: var(--piros-sotet); font-size: 14px; font-weight: 700; padding: 0 12px; }
+.lap-koltsegvetes .tetel-alj { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--halvany); }
+.lap-koltsegvetes .tetel-alj b { color: var(--szoveg); }
+.lap-koltsegvetes .miez { margin: 0 2px 12px; overflow-wrap: anywhere; }
+.lap-koltsegvetes .miez small { display: block; font-size: 13px; color: var(--halvany); }
+.lap-koltsegvetes .ceg { position: relative; display: flex; border: 1px solid var(--keret); border-radius: 8px; margin-bottom: 8px; overflow: hidden; font-size: 14px; line-height: 28px; text-align: center; }
+.lap-koltsegvetes .ceg > span { padding: 0 12px; white-space: nowrap; }
+.lap-koltsegvetes .ceg .be { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; background: #374151; color: #fff; font-weight: 700; }
