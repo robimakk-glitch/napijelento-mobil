@@ -33,3 +33,11 @@
 .vissza-link { display: block; text-align: center; padding: 14px; color: var(--piros-sotet); font-weight: 700; }
 .lap-munkak .felbe { width: 100%; min-height: 64px; text-align: left; border: 1px solid var(--keret); border-radius: var(--sugar); padding: 11px 14px; margin-bottom: 10px; overflow-wrap: anywhere; background: var(--figy-hatter); color: var(--figy-szoveg); }
 .lap-munkak .felbe span { display: block; font-size: 14px; }
+.lap-munkak .hir { background: #DDF3E8; color: #05603F; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 15px; overflow-wrap: anywhere; }
+.lap-munkak .zartfej { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; border: 0; background: none; font-weight: 700; text-align: left; padding: 0 10px 0 6px; }
+.lap-munkak .zartfej[aria-expanded="true"] .nyil { transform: rotate(90deg); }
+.lap-munkak .zart { display: flex; align-items: center; gap: 8px; padding-right: 10px; }
+.lap-munkak .zart .nev { flex: 1; min-width: 0; min-height: 60px; border: 0; background: none; text-align: left; padding: 9px 0 9px 12px; overflow-wrap: anywhere; }
+.lap-munkak .zart .nev b { display: block; font-size: 15px; line-height: 1.25; }
+.lap-munkak .zart small { font-size: 13px; color: var(--halvany); }
+.lap-munkak .zart .mas { flex: none; min-height: 44px; font-size: 14px; padding: 0 12px; }

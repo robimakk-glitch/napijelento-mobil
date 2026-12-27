@@ -118,6 +118,8 @@ export function kapcsolatNyit({ url, kulcs, munkak = null, tar = localStorage, h
     rpc: (nev, parameterek) => kozben(() => hivas(`rpc/${nev}`, { method: "POST", body: JSON.stringify(parameterek) }, parameterek)),
     /** Egy új sor; a szerver visszaadja, mit tárolt. */
     felvesz: (tabla, sor, mezok) => kozben(() => hivas(`${tabla}?select=${mezok}`, { method: "POST", prefer: "return=representation", body: JSON.stringify(sor) }, sor)),
+    /** Egy meglévő sor néhány mezője. Jog nélkül a szerver nem hibázik, hanem ÜRES listát ad: a hívónak meg kell néznie. */
+    modosit: (vegpont, mezok) => kozben(() => hivas(vegpont, { method: "PATCH", prefer: "return=representation", body: JSON.stringify(mezok) })),
     belep: (email, jelszo) => kozben(async () => {
       const sorszam = kijelentkezes;
       const v = await kuld("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: email.trim(), password: jelszo }) });

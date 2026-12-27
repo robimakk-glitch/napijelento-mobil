@@ -3,6 +3,7 @@ import { el } from "../../shared/components/elemek.js";
 import { munkaFejlec } from "../../shared/components/fejlec.js";
 import { datumCim, ft, szam } from "../../shared/nap/megjelenites.js";
 import { honapCim, honapEltol, honapSorai, rovidPenz } from "../../shared/nap/honap.js";
+import { lezarasResz } from "./lezaras.js";
 import { honapOlvas } from "../../shared/services/honap.js";
 
 const NAPNEV = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
@@ -21,8 +22,8 @@ function cella(n, { ma, felbe, napra }) {
   return gomb;
 }
 
-/** `felbe`: a nem mentett napok dátumai ezen a munkán. */
-export async function honapLap({ kapcsolat, munka, honap, ma, felbe, napra, honapra, munkakhoz }) {
+/** `felbe`: a nem mentett napok dátumai ezen a munkán; `nemMentett()`: ugyanez a gombnyomás pillanatában; `valt(allapot, név)`: lezárás, visszanyitás. */
+export async function honapLap({ kapcsolat, munka, honap, ma, felbe, napra, honapra, munkakhoz, nemMentett, valt }) {
   const o = await honapOlvas(kapcsolat, munka, honap);
   const { sorok, ossz } = honapSorai({ honap, ...o, rezsi: o.munka.rezsi_szazalek, ma });
   const mostani = ma.slice(0, 7), eleje = [o.elso?.slice(0, 7), mostani].filter(Boolean).sort()[0], vege = [o.utolso?.slice(0, 7), mostani].filter(Boolean).sort().at(-1);
@@ -41,5 +42,6 @@ export async function honapLap({ kapcsolat, munka, honap, ma, felbe, napra, hona
       el("div.jelmagyarazat", {}, sorok.some((n) => n.van) && el("span", {}, "Eredmény ezer Ft-ban"), jelek.map(([osztaly, nev]) => el("span", {}, el(`i.${osztaly}`, { "aria-hidden": "true" }), nev)),
         sorok.some((n) => n.rogzitett && !n.van) && el("span", {}, "– rögzítve, 0 Ft"), sorok.some((n) => felbe.includes(n.datum)) && el("span", {}, el("i.ceruza", { "aria-hidden": "true" }), "nem mentett")),
       mai && el("section.kartya.mai-kartya", {}, el("div", {}, el("b", {}, datumCim(ma, ma)), maiFelbe && el("small", {}, "Nem mentett beírásod van")),
-        el("button.fo", { type: "button", onclick: () => napra(ma) }, maiFelbe ? "Folytatás" : mai.rogzitett ? "Megnyitás" : "Beírás"))));
+        el("button.fo", { type: "button", onclick: () => napra(ma) }, maiFelbe ? "Folytatás" : mai.rogzitett ? "Megnyitás" : "Beírás")),
+      lezarasResz({ munka: o.munka, ma, nemMentett, valt: (allapot) => valt(allapot, o.munka.megnevezes || "(névtelen)") })));
 }

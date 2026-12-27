@@ -36,3 +36,12 @@
 .lap-honap .mai-kartya .fo { flex: none; min-height: 44px; }
 @media (max-width: 400px) { .lap-honap .nap { padding: 3px 2px; } .lap-honap .nap.ma { padding: 1px 0; } .lap-honap .szama { padding-left: 2px; } .lap-honap .also { font-size: 12px; letter-spacing: -.5px; } .lap-honap .pihen .also { font-size: 11px; } }
 @media (max-width: 350px) { .lap-honap .racs { gap: 3px; } .lap-honap .also, .lap-honap .pihen .also { font-size: 11px; } .lap-honap .honapsor > b { font-size: 16px; } }
+.lap-honap .lezaras { margin-top: 14px; }
+.lap-honap .lezaras > p { margin: 0 2px 8px; color: var(--halvany); text-align: center; }
+.lap-honap .lezaras .mas { width: 100%; }
+.lap-honap .lezaras .figy { margin: 10px 0 0; }
+.lap-honap .kerdes { width: 100%; max-width: 640px; margin: auto auto 0; border: 0; border-radius: 20px 20px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); color: inherit; }
+.lap-honap .kerdes::backdrop { background: #0008; }
+.lap-honap .kerdes h2 { margin: 0 0 6px; font-size: 20px; }
+.lap-honap .kerdes p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.lap-honap .kerdes .gombok { display: grid; gap: 10px; margin-top: 14px; }

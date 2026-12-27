@@ -47,7 +47,7 @@ export async function tetelekOlvas(kapcsolat, munka) {
 
 /** Elvett hozzáférésnél a szerver nem hibát ad, hanem ÜRES listát: ezt nem szabad üres napnak hinni. */
 export async function munkaOlvas(kapcsolat, munka) {
-  const sorok = await kapcsolat.get(`munka?id=eq.${encodeURIComponent(munka)}&select=id,megnevezes,rezsi_szazalek`);
+  const sorok = await kapcsolat.get(`munka?id=eq.${encodeURIComponent(munka)}&select=id,megnevezes,rezsi_szazalek,allapot`);
   if (!sorok?.length) throw new SzerverHiba("nincs_jog", "Ez a munka nem érhető el: törölték, vagy már nincs hozzá jogod.");
   return sorok[0];
 }

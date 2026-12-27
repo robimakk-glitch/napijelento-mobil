@@ -13,6 +13,7 @@ export function koszones(nev, ora) {
   return `${ora >= 4 && ora < 10 ? "Jó reggelt" : ora >= 10 && ora < 18 ? "Jó napot" : "Jó estét"}${kit && !kit.includes("@") ? `, ${kit}` : ""}!`;
 }
 
+const LEZART = Symbol("lezárt munkák");
 const nyitott = new Map();                            // költséghely → nyitva van-e; a hónapból visszatérve is így marad
 /** Új belépéskor: a következő ember ne az előző nyitva hagyott sorait lássa. */
 export const csoportokAlaphelyzet = () => nyitott.clear();
@@ -62,9 +63,21 @@ function csoportSor({ kulcs, munkak }, sorok, nyitva) {
   };
 }
 
+/** Egy lezárt munka: megnézhető és visszanyitható. */
+function lezartSor(m, { nyit, visszanyit }) {
+  const also = el("small", {}, m.koltseghely ?? ""), gomb = el("button.mas", { type: "button", "aria-label": `${m.megnevezes || "(névtelen)"} visszanyitása`, async onclick() {
+    gomb.disabled = true; gomb.textContent = "Folyamatban…";
+    try { await visszanyit(m); } finally { gomb.disabled = false; gomb.textContent = "Visszanyitás"; }
+  } }, "Visszanyitás");
+  return {
+    elem: el("section.kartya.zart", {}, el("button.nev", { type: "button", onclick: () => nyit(m.id) }, el("b", {}, m.megnevezes || "(névtelen)"), also), gomb),
+    tolt(d) { also.textContent = [m.koltseghely, d && `${szam(d.eredmeny, 0)} Ft`].filter(Boolean).join(" · "); },
+  };
+}
+
 /** A lista azonnal látszik; a számok külön kérésben jönnek, és a visszaadott `szamok(Map | null)` írja be őket. */
-export function munkakLap({ munkak, nev, utolso, felbe = [], ma, nyit, napra, kilep, ora = new Date().getHours() }) {
-  const nevek = new Map(munkak.map((m) => [m.id, m.megnevezes || "(névtelen)"])), sorok = new Map(), fejek = [];
+export function munkakLap({ munkak, lezart = [], hir = null, nev, utolso, felbe = [], ma, nyit, visszanyit, napra, kilep, ora = new Date().getHours() }) {
+  const nevek = new Map([...munkak, ...lezart].map((m) => [m.id, m.megnevezes || "(névtelen)"])), sorok = new Map(), fejek = [];
   const sor = (m, csoportban) => { const s = munkaSor(m, { csoportban, nyit, legutobb: m.id === utolso && munkak.length > 1 }); sorok.set(m.id, s); return s; };
   const kartyak = csoportok(munkak).map((cs) => {
     if (cs.kulcs === null) return el("section.kartya", {}, sor(cs.munkak[0], false).elem);
@@ -72,12 +85,17 @@ export function munkakLap({ munkak, nev, utolso, felbe = [], ma, nyit, napra, ki
     fejek.push(fej);
     return fej.elem;
   });
+  const zartak = lezart.map((m) => { const s = lezartSor(m, { nyit, visszanyit: async (x) => { hiba.hidden = true; zartDoboz.inert = true; try { await visszanyit(x); } catch (h) { console.error(h); hiba.textContent = h.kod ? h.message : "Váratlan hiba történt. Próbáld újra."; hiba.hidden = false; hiba.scrollIntoView({ block: "nearest" }); } finally { zartDoboz.inert = false; } } }); sorok.set(m.id, s); return s; });
+  const hiba = el("div.figy", { role: "alert", hidden: true }), zartDoboz = el("div", { hidden: !nyitott.get(LEZART) }, hiba, zartak.map((s) => s.elem));
+  const zartFej = el("button.zartfej", { type: "button", "aria-expanded": String(Boolean(nyitott.get(LEZART))), onclick() {
+    nyitott.set(LEZART, zartDoboz.hidden); zartDoboz.hidden = !zartDoboz.hidden; zartFej.setAttribute("aria-expanded", String(!zartDoboz.hidden));
+  } }, el("span", {}, `Lezárt munkák (${lezart.length})`), el("span.nyil", { "aria-hidden": "true" }, "›"));
   const uzenet = el("div.figy", { role: "status", hidden: true }, "A készültség és az eredmény most nem érhető el. A munkák megnyithatók.");
   return {
     elem: el("div.lap-munkak.kepes", {}, fejlec(koszones(nev, ora), `${munkak.length} futó munka`, kilep), el("div.kep", {}), el("main.tartalom", {},
       felbe.filter((p) => nevek.has(p.munka)).map((p) => el("button.felbe", { type: "button", onclick: () => napra(p) },
         el("b", {}, `Nem mentett nap: ${datumCim(p.datum, ma)}`), el("span", {}, nevek.get(p.munka)))),
-      uzenet, munkak.length ? kartyak : el("div.allapot", {}, "Nincs hozzád rendelt futó munka. Az építésvezető vagy a rendszergazda tud hozzáadni."))),
+      hir && el(hir.rossz ? "div.figy" : "div.hir", { role: "status" }, hir.szoveg), uzenet, munkak.length ? kartyak : el("div.allapot", {}, "Nincs hozzád rendelt futó munka. Az építésvezető vagy a rendszergazda tud hozzáadni."), lezart.length > 0 && [zartFej, zartDoboz])),
     szamok(adat) {
       uzenet.hidden = Boolean(adat) || !munkak.length;
       for (const [id, s] of sorok) s.tolt(adat?.get(id) ?? null);
