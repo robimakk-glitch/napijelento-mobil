@@ -1,8 +1,0 @@
-/* src/pages/belepes/belepes.css */
-.lap-belepes { display: flex; flex-direction: column; height: 100%; }
-.lap-belepes h1 { margin: 6px 0; font-size: 24px; }
-.lap-belepes .urlap { display: flex; flex-direction: column; max-width: 420px; margin: 12px auto; }
-.lap-belepes label { font-weight: 700; margin: 10px 0 4px; }
-.lap-belepes input { height: 50px; border: 1px solid var(--keret); border-radius: 10px; padding: 0 12px; background: var(--lap); }
-.lap-belepes .fo { margin-top: 20px; }
-.lap-belepes p { color: var(--halvany); font-size: 14px; }

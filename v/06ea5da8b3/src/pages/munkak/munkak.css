@@ -1,6 +1,13 @@
 /* src/pages/munkak/munkak.css */
 .lap-munkak { display: flex; flex-direction: column; height: 100%; }
 .lap-munkak .fejlec { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+/* a kép a listával együtt kigördül, a piros sáv fent marad */
+.lap-munkak.kepes { overflow-y: auto; scroll-padding-top: calc(76px + env(safe-area-inset-top)); }
+.lap-munkak.kepes .fejlec { position: sticky; top: 0; z-index: 2; }
+.lap-munkak.kepes .fejlec > div { min-width: 0; overflow-wrap: anywhere; }
+.lap-munkak .kep { --szel: min(100vw, 640px); flex: none; margin-top: -1px; height: calc(var(--szel) * .38); background: linear-gradient(var(--piros), rgba(227, 6, 19, .3) 16%, transparent 32%), url(../../shared/styles/hatter.webp) 50% calc(var(--szel) * -.2) / 100% auto no-repeat; }
+.lap-munkak.kepes .tartalom { flex: 1 0 auto; overflow: visible; position: relative; margin-top: -20px; padding-top: 14px; border-radius: 20px 20px 0 0; background: var(--hatter); }
+@media (max-height: 640px) { .lap-munkak .kep { height: calc(var(--szel) * .3); } }
 .lap-munkak h1 { margin: 0; font-size: 22px; }
 .lap-munkak .ki { font-size: 14px; }
 .lap-munkak .kilep { min-height: 44px; border: 1px solid #fff; border-radius: 10px; background: none; color: #fff; font-weight: 700; padding: 0 14px; }

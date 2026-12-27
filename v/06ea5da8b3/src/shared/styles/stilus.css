@@ -17,6 +17,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--fokusz); ou
 #app { height: 100dvh; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; background: var(--hatter); }
 .fejlec { flex: none; background: var(--piros); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
 .fejlec button:focus-visible { outline-color: #fff; outline-offset: -3px; }
+/* indító képernyő: az index.html-ben áll, hogy már a program betöltése előtt látsszon */
+.indito { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; color: #fff; text-align: center; padding: calc(60px + env(safe-area-inset-top)) 20px calc(46px + env(safe-area-inset-bottom));
+  background: linear-gradient(#D90612 14%, rgba(217, 6, 18, .9) 19%, rgba(224, 14, 26, .35) 30%, transparent 42%, transparent 70%, rgba(15, 18, 24, .75)), url(hatter.webp) 41% 100% / auto 88% no-repeat, #D90612; }
+.indito b { font-size: 38px; line-height: 1.25; letter-spacing: -.6px; text-shadow: 0 1px 8px rgba(60, 0, 5, .45); }
+.indito div { font-weight: 700; }
+.indito i { display: block; width: 150px; height: 4px; margin-top: 12px; border-radius: 2px; background: linear-gradient(#fff, #fff) 0 0 / 40% 100% no-repeat rgba(255, 255, 255, .35); animation: indito 1.2s ease-in-out infinite alternate; }
+@keyframes indito { to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .indito i { animation: none; } }
+@media (min-width: 440px) { .indito { background-size: auto, cover, auto; } }
 .munkafej { padding: env(safe-area-inset-top) 0 0; }
 .vissza { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; border: 0; background: none; text-align: left; padding: 8px 12px; }
 .vissza-kor { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--piros-sotet); display: grid; place-items: center; }

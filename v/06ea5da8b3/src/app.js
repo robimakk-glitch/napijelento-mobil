@@ -28,6 +28,9 @@ const megy = (cim) => { if (location.hash === cim) lap(); else location.hash = c
 
 const napra = (munka) => (d) => megy(d === ma() ? `#/nap/${munka}` : `#/nap/${munka}/${d}`);
 
+/** Az index.html indító képe az első lapig marad; utána a szokásos „Betöltés”. */
+const tolt = () => { if (!gyoker.querySelector(".indito")) gyoker.replaceChildren(toltes()); };
+
 async function kilep() {
   if (piszkozat.lista(kapcsolat.ki()).length && !confirm("Van nem mentett napod. Ha kilépsz, a beírás elvész. Kilépsz?")) return;
   piszkozat.urit();
@@ -47,7 +50,7 @@ async function lap() {
   const en = ++sorszam, ervenyes = () => en === sorszam;       // a közben elhagyott lap válasza ne rajzoljon
   rajzoltNap = ma(); rajzolva = Date.now(); foglalt = () => false;
   if (!kapcsolat.belepve()) return belepes();
-  gyoker.replaceChildren(toltes());
+  tolt();
   try {
     const olvasott = profil ?? await profilOlvas(kapcsolat);
     if (!ervenyes()) return;
@@ -95,7 +98,7 @@ async function lap() {
 async function indul() {
   // Más oldal keretében láthatatlanul az app fölé lehetne csalni a koppintást; ezt a tárhelyen fejléccel nem tudjuk tiltani.
   if (window.top !== window.self) return gyoker.replaceChildren("Az app más oldalba ágyazva nem indul el. Nyisd meg külön.");
-  gyoker.replaceChildren(toltes());
+  tolt();
   frissites.keres();                                 // nem várunk rá: a mostani változat közben is használható
   try {
     const v = await fetch("konfig.json", { cache: "no-store" });
