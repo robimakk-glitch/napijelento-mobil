@@ -6,6 +6,7 @@ import { koltsegvetesLap } from "./pages/koltsegvetes/koltsegvetes.js";
 import { csoportokAlaphelyzet, munkakLap, varoLap } from "./pages/munkak/munkak.js";
 import { napLap } from "./pages/nap/nap.js";
 import { el, hibaLap, toltes } from "./shared/components/elemek.js";
+import { inditoNyit } from "./shared/components/indito.js";
 import { joHonap } from "./shared/nap/honap.js";
 import { datumSzoveg, jo } from "./shared/nap/megjelenites.js";
 import { frissitesNyit } from "./shared/services/frissites.js";
@@ -14,19 +15,13 @@ import { munkaAllapotIr, munkakOlvas, munkaSzamokOlvas, profilOlvas } from "./sh
 import { piszkozatNyit } from "./shared/services/piszkozat.js";
 
 const gyoker = document.getElementById("app"), UTOLSO = "napi.utolso";
-const INDITO = 2900, ATTUNES = 900, ALLO = 400, KEPRE = 4000, VALTASRA = 2000;       // ms
-let indito = document.querySelector(".indito"), inditoVege = null, atugrik = false;
+const ATTUNES = 450, VALTASRA = 2000;                  // ms
 const varj = (ms) => new Promise((k) => setTimeout(k, ms));
-/** A képek letöltve és kicsomagolva; hiba vagy lassú net sem tarthatja fel az indulást. */
-const kepek = Promise.race([Promise.all([...document.querySelectorAll('link[rel="preload"][as="image"]')].map((l) => { const k = new Image(); k.src = l.href; return k.decode().catch(() => {}); })), varj(KEPRE)]);
-let mozgas = null;                                   // a mozgás kezdete: ígéret, a kezdés idejével
-/** Új kiadás után a képek újra letöltődnek: addig az első képkocka áll. Amennyit állt, annyival rövidebb a kezdő szünete. */
-const mozgasIndul = () => (mozgas ??= kepek.then(() => {
-  const allt = Math.min(ALLO, performance.now());
-  indito?.getAnimations?.({ subtree: true }).forEach((a) => { a.currentTime = allt; });
-  indito?.classList.add("mehet");
-  return performance.now() - allt;
-}));
+const ma = () => datumSzoveg(new Date());
+let indito = document.querySelector(".indito"), inditoVege = null, atugrik = false;
+const felvetel = inditoNyit(indito, ma());
+let mozgas = null;                                   // ígéret: mikor tűnhet el az indító kép
+const mozgasIndul = () => (mozgas ??= felvetel.indul().catch((h) => { console.warn(h); return 0; }).then((hossz) => performance.now() + hossz));
 indito?.addEventListener("click", () => { atugrik = true; inditoVege?.(); });
 const FRISS = 5 * 60 * 1000;                         // ennél régebbi lapot előtérbe kerüléskor újraolvasunk
 let alvValaszt = false;                              // a konfig kapcsolója: a „Mi · Cég · Mindkettő” csak az sql/39 lefutása után menthető
@@ -39,18 +34,17 @@ const piszkozat = piszkozatNyit();
 const frissites = frissitesNyit({ szabad: () => (kapcsolat?.nyugodt() ?? true) && !foglalt() && !document.querySelector("dialog[open]") && !document.activeElement?.matches("input, select") &&
   ![...document.querySelectorAll("form input")].some((m) => m.value) });
 
-const ma = () => datumSzoveg(new Date());
 const utolso = () => { const [ki, munka] = (localStorage.getItem(UTOLSO) ?? "").split("|"); return ki === kapcsolat.ki() ? munka : null; };
 const megy = (cim) => { if (location.hash === cim) lap(); else location.hash = cim; };
 
 const napra = (munka) => (d) => megy(d === ma() ? `#/nap/${munka}` : `#/nap/${munka}/${d}`);
 
-/** Kész lap kirajzolása. Az index.html indító képe az elsőnél tűnik el, de legalább INDITO ideig látszik (a felhasználó kérése), vagy koppintásig; a lap alatta már betöltődik. */
+/** Kész lap kirajzolása. Az index.html indító képe az elsőnél tűnik el, de a felvétel végéig látszik (a felhasználó kérése), vagy koppintásig; a lap alatta már betöltődik. */
 function rajzol(...elemek) {
   gyoker.replaceChildren(...elemek);
   if (!indito || inditoVege) return;
   inditoVege = () => { indito?.classList.add("vege"); setTimeout(() => { indito?.remove(); indito = null; }, ATTUNES); };
-  if (atugrik) inditoVege(); else mozgasIndul().then((kezdet) => setTimeout(inditoVege, Math.max(0, INDITO - (performance.now() - kezdet))));
+  if (atugrik) inditoVege(); else mozgasIndul().then((mikor) => setTimeout(inditoVege, Math.max(0, mikor - performance.now())));
 }
 
 async function kilep() {

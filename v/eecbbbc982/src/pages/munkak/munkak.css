@@ -34,19 +34,22 @@
 .lap-munkak .hir { background: #DDF3E8; color: #05603F; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 15px; overflow-wrap: anywhere; }
 .lap-munkak .zartfej { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; border: 0; background: none; font-weight: 700; text-align: left; padding: 0 10px 0 6px; }
 .lap-munkak .zartfej[aria-expanded="true"] .nyil { transform: rotate(90deg); }
-/* lezárt munkák: gyűjtőmunkánként sötét fejléc, alatta idővonal */
-.lap-munkak .zartcim { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: #374151; color: #fff; }
-.lap-munkak .zartcim .jobb { flex: none; }
+/* lezárt munkák: gyűjtőmunkánként lenyitható sötét fejléc, alatta idővonal */
+.lap-munkak .jelmagyarazat { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 6px 10px; font-size: 13px; color: var(--halvany); }
+.lap-munkak .jelmagyarazat .pont { margin: 0; }
+.lap-munkak .zartcim { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 12px; border: 0; background: #374151; color: #fff; text-align: left; }
+.lap-munkak .zartcim:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.lap-munkak .zartcim .nyil { color: #E5E7EB; }
+.lap-munkak .zartcim[aria-expanded="true"] .nyil { transform: rotate(90deg); }
 .lap-munkak .zartcim b { display: block; font-size: 16px; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.lap-munkak .zartcim small { font-size: 13px; color: #E5E7EB; }
+.lap-munkak .zartcim small { display: block; font-size: 13px; color: #E5E7EB; }
 .lap-munkak .idovonal { padding: 4px 0; }
-.lap-munkak .zart { display: grid; grid-template-columns: 58px 12px minmax(0, 1fr) auto; gap: 8px; align-items: start; width: 100%; min-height: 56px; padding: 9px 12px 9px 6px; border: 0; background: none; text-align: left; position: relative; }
+.lap-munkak .zart { display: grid; grid-template-columns: 62px 12px minmax(0, 1fr) auto; gap: 8px; align-items: start; width: 100%; min-height: 56px; padding: 9px 12px 9px 6px; border: 0; background: none; text-align: left; position: relative; }
 .lap-munkak .zart small { display: block; font-size: 13px; color: var(--halvany); }
 .lap-munkak .mikor { text-align: right; }
 .lap-munkak .mikor b { display: block; font-size: 14px; line-height: 1.35; white-space: nowrap; }
-.lap-munkak .pont { width: 12px; height: 12px; margin-top: 4px; border: 2px solid #374151; border-radius: 50%; background: #374151; position: relative; z-index: 1; }
-.lap-munkak .becsult .pont { background: var(--lap); }
-.lap-munkak .zart::before { content: ""; position: absolute; left: 77px; top: 0; bottom: 0; width: 2px; background: var(--vonal); }
+.lap-munkak .pont { width: 12px; height: 12px; margin-top: 4px; border: 2px solid #374151; border-radius: 50%; background: var(--lap); position: relative; z-index: 1; }
+.lap-munkak .zart::before { content: ""; position: absolute; left: 81px; top: 0; bottom: 0; width: 2px; background: var(--vonal); }
 .lap-munkak .zart:first-child::before { top: 18px; }
 .lap-munkak .zart:last-child::before { bottom: auto; height: 18px; }
 .lap-munkak .zart:only-child::before { display: none; }

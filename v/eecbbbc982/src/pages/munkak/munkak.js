@@ -17,8 +17,9 @@ export function koszones(nev, ora) {
 
 const LEZART = Symbol("lezárt munkák");
 const nyitott = new Map();                            // költséghely → nyitva van-e; a hónapból visszatérve is így marad
+const zartNyitva = new Set();                         // a lezártak lenyitott kártyái; induláskor mind csukva
 /** Új belépéskor: a következő ember ne az előző nyitva hagyott sorait lássa. */
-export const csoportokAlaphelyzet = () => nyitott.clear();
+export const csoportokAlaphelyzet = () => { nyitott.clear(); zartNyitva.clear(); };
 
 /** Egy vezető köre. A két kör sorrendje állandó, ezért a hiányzó vezető helye is megmarad. */
 function vezeto(szerep, nev) {
@@ -71,7 +72,8 @@ export function munkakLap({ munkak, lezart = [], hir = null, nev, utolso, felbe 
     fejek.push(fej);
     return fej.elem;
   });
-  const zartDoboz = el("div", { hidden: !nyitott.get(LEZART) }, lezartKartyak(lezart, undefined, nyit));
+  const zartak = (adat) => lezartKartyak(lezart, adat, { nyit, ma, nyitva: zartNyitva });
+  const zartDoboz = el("div", { hidden: !nyitott.get(LEZART) }, zartak(undefined));
   const zartFej = el("button.zartfej", { type: "button", "aria-expanded": String(Boolean(nyitott.get(LEZART))), onclick() {
     nyitott.set(LEZART, zartDoboz.hidden); zartDoboz.hidden = !zartDoboz.hidden; zartFej.setAttribute("aria-expanded", String(!zartDoboz.hidden));
   } }, el("span", {}, `Lezárt munkák (${lezart.length})`), el("span.nyil", { "aria-hidden": "true" }, "›"));
@@ -85,7 +87,7 @@ export function munkakLap({ munkak, lezart = [], hir = null, nev, utolso, felbe 
       uzenet.hidden = Boolean(adat) || !(munkak.length || lezart.length);
       for (const [id, s] of sorok) s.tolt(adat?.get(id) ?? null);
       for (const f of fejek) f.tolt(adat);
-      zartDoboz.replaceChildren(...lezartKartyak(lezart, adat, nyit));
+      zartDoboz.replaceChildren(...zartak(adat));
     },
   };
 }
