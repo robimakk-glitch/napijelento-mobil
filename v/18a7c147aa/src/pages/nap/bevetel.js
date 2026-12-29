@@ -1,7 +1,7 @@
 // src/pages/nap/bevetel.js – Bevétel: kereső és szűrő egy sorban, alatta a tételek szakaszonként
 import { el } from "../../shared/components/elemek.js";
 import { arFt, ft, szakaszok, szam } from "../../shared/nap/megjelenites.js";
-import { hatraSzoveg, jelzesSzoveg, savReszek, szazalek } from "../../shared/nap/allas.js";
+import { halk, hatraSzoveg, kesobbTulSzoveg, savReszek, szazalek } from "../../shared/nap/allas.js";
 import { egeszben, reszben } from "../../shared/nap/osszegek.js";
 import { tetelIr } from "../../shared/nap/szerkesztes.js";
 import { allasa, szurt, szuroIndul } from "../../shared/nap/szuro.js";
@@ -20,13 +20,13 @@ function allasSora(c, t) {
     const a = allasa(c, t);
     doboz.hidden = !a || !t.megnevezes;              // a költségvetésből hiányzó tételnek nincs mihez mérni
     if (doboz.hidden) return;
-    const sz = szazalek(a.osszes, teljes), tul = a.allapot === "tul", hatra = hatraSzoveg(a, teljes, egyseg), jelzes = jelzesSzoveg(a, teljes, egyseg, c.datum);
-    doboz.className = `allas ${tul || a.jelzes === "kesobb_tul" ? "tul" : a.allapot === "kesz" || a.jelzes === "kesobb_kesz" ? "megvan" : ""}`;
+    const sz = szazalek(a.osszes, teljes), tul = a.allapot === "tul", hatra = hatraSzoveg(a, teljes, egyseg, c.datum), kesobbTul = kesobbTulSzoveg(a, teljes, egyseg, c.datum);
+    doboz.className = `allas ${tul || a.jelzes === "kesobb_tul" ? "tul" : a.allapot === "kesz" ? "megvan" : halk(a) ? "halk" : ""}`;
     const csikok = savReszek(a, teljes).map((w, i) => { const x = el(`i.${["elozo", "aznap", "kesobb"][i]}`); x.style.width = `${w}%`; return x; });
     doboz.replaceChildren(el(`div.allas-sav.${a.allapot}`, { "aria-hidden": "true" }, csikok),
       el("div.allas-sor", {}, el("span", {}, `Kész: ${szam(a.osszes, 6)} / ${szam(teljes, 6)} ${egyseg}`.trim() + (sz === null ? "" : ` (${sz}%)`)),
         el("b", {}, tul ? `Túllépve: ${hatra.replace("-", "")}` : /^[\d-]/.test(hatra) ? `Hátra: ${hatra}` : hatra)),
-      ...(jelzes ? [el("div.jelzes", {}, jelzes)] : []));
+      ...(kesobbTul ? [el("div.jelzes", {}, kesobbTul)] : []));
   };
   rajzol(); c.figyel(doboz, rajzol);
   return doboz;

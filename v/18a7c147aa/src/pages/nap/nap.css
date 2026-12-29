@@ -43,6 +43,7 @@
 .lap-nap .allas-sor { display: flex; justify-content: space-between; gap: 2px 10px; flex-wrap: wrap; }
 .lap-nap .allas-sor b { color: var(--szoveg); }
 .lap-nap .allas.megvan b { color: var(--nyereseg); }
+.lap-nap .allas.halk b { color: var(--halvany); font-weight: 400; }
 .lap-nap .allas.tul b, .lap-nap .allas.tul .jelzes { color: var(--veszteseg); }
 .lap-nap .sor > b { flex: none; white-space: nowrap; }
 .lap-nap .nev { flex: 1; min-width: 0; overflow-wrap: anywhere; }

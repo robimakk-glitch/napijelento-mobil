@@ -36,7 +36,7 @@
 .lap-munkak .zartfej[aria-expanded="true"] .nyil { transform: rotate(90deg); }
 /* lezárt munkák: gyűjtőmunkánként lenyitható sötét fejléc, alatta idővonal */
 .lap-munkak .jelmagyarazat { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 6px 10px; font-size: 13px; color: var(--halvany); }
-.lap-munkak .jelmagyarazat .pont { margin: 0; background: var(--lap); }
+.lap-munkak .jelmagyarazat .pont { margin: 0; }
 .lap-munkak .zartcim { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 12px; border: 0; background: #374151; color: #fff; text-align: left; }
 .lap-munkak .zartcim:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .lap-munkak .zartcim .nyil { color: #E5E7EB; }
@@ -48,8 +48,7 @@
 .lap-munkak .zart small { display: block; font-size: 13px; color: var(--halvany); }
 .lap-munkak .mikor { text-align: right; }
 .lap-munkak .mikor b { display: block; font-size: 14px; line-height: 1.35; white-space: nowrap; }
-.lap-munkak .pont { width: 12px; height: 12px; margin-top: 4px; border: 2px solid #374151; border-radius: 50%; background: #374151; position: relative; z-index: 1; }
-.lap-munkak .becsult .pont { background: var(--lap); }
+.lap-munkak .pont { width: 12px; height: 12px; margin-top: 4px; border: 2px solid #374151; border-radius: 50%; background: var(--lap); position: relative; z-index: 1; }
 .lap-munkak .zart::before { content: ""; position: absolute; left: 81px; top: 0; bottom: 0; width: 2px; background: var(--vonal); }
 .lap-munkak .zart:first-child::before { top: 18px; }
 .lap-munkak .zart:last-child::before { bottom: auto; height: 18px; }

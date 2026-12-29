@@ -56,28 +56,23 @@ export function savReszek(a, teljes) {
 
 const mennyi = (x, egyseg) => `${szam(x, 6)} ${egyseg}`.trim();
 
-/** „kész” / „később kész” / „később túl” / a maradék (a később beírt nélkül; túllépésnél az aznapi többlet, mínusszal). */
-export function hatraSzoveg(a, teljes, egyseg) {
+/** Később pont kész lesz: halk szürke dátum, nem címke. */
+export const halk = (a) => a.jelzes === "kesobb_kesz";
+
+const napSzoveg = (datum, ev) => { const [e, h, n] = datum.split("-"); return `${e === ev ? "" : `${e}.`}${h}.${n}.`; };
+
+/** „kész” / „✓ 12.18.” (azon a napon lesz kész; más évnél évszámmal) / „később túl” / a maradék (a később beírt nélkül; túllépésnél az aznapi többlet, mínusszal). */
+export function hatraSzoveg(a, teljes, egyseg, datum) {
   if (a.jelzes === "kesobb_tul") return "később túl";
   if (a.allapot === "kesz") return "kész";
-  if (a.jelzes === "kesobb_kesz") return "később kész";
+  if (halk(a)) return a.nap ? `✓ ${napSzoveg(a.nap, datum.slice(0, 4))}` : "✓";
   return mennyi(teljes - a.osszes - (a.allapot === "tul" ? 0 : Math.max(0, a.kesobb)), egyseg);
 }
 
-function napFelirat(datum, ev) {
-  const [e, h, n] = datum.split("-");
-  return `${e === ev ? "" : `${e}.`}${h}.${n}. ${NAPOK[new Date(Number(e), h - 1, Number(n), 12).getDay()]}`;
-}
-
-/** Mennyi jön még később, és mikor lesz kész / lépték túl; "" ha nincs mit mondani. */
-export function jelzesSzoveg(a, teljes, egyseg, datum) {
-  const nap = a.nap ? napFelirat(a.nap, datum.slice(0, 4)) : "", van = a.kesobb > TURES, meg = `még +${mennyi(a.kesobb, egyseg)}`;
-  if (a.jelzes === "ma_tul") return `Ezen a napon lépte túl${van ? `, később ${meg}` : ""}`;
-  if (a.jelzes === "mar_tul") return `Már korábban túllépve${nap && `: ${nap}`}`;
-  if (a.jelzes === "kesobb_tul") {
-    const tobblet = a.osszes + a.kesobb - teljes;
-    return !van || tobblet <= TURES ? `Később túllépve: ${nap}` : `Később ${meg}, ${mennyi(tobblet, egyseg)} túllépés: ${nap}`;
-  }
-  if (a.jelzes === "kesobb_kesz") return `Később ${meg}, kész: ${nap}`;
-  return a.jelzes === "kesobb" ? `Később ${meg}` : "";
+/** Mikor és mennyivel lépik túl később; "" minden más esetben. Csak a telefonon van (a felhasználó döntése): a gépen ezt a tétel lenyitott napi előzménye mutatja. */
+export function kesobbTulSzoveg(a, teljes, egyseg, datum) {
+  if (a.jelzes !== "kesobb_tul") return "";
+  const [e, h, n] = a.nap.split("-"), nap = `${napSzoveg(a.nap, datum.slice(0, 4))} ${NAPOK[new Date(Number(e), h - 1, Number(n), 12).getDay()]}`;
+  const tobblet = a.osszes + a.kesobb - teljes;      // egy még későbbi mínusz vissza is hozhatja
+  return a.kesobb <= TURES || tobblet <= TURES ? `Később túllépve: ${nap}` : `Később még +${mennyi(a.kesobb, egyseg)}, ${mennyi(tobblet, egyseg)} túllépés: ${nap}`;
 }

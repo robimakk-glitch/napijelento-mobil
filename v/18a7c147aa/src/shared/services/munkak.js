@@ -11,8 +11,7 @@ export async function profilOlvas(kapcsolat) {
 
 /** { futo, lezart } név szerint; a futóknál a legutóbb megnyitott (`utolso`) elöl. */
 export async function munkakOlvas(kapcsolat, utolso = null) {
-  // `*`: a `lezarva` oszlop csak az sql/41 után van meg; név szerint kérve addig az egész lista hibára futna
-  const sorok = await lapozva(kapcsolat, "munka?select=*");
+  const sorok = await lapozva(kapcsolat, "munka?select=id,megnevezes,koltseghely,allapot");
   const nev = (a, b) => (a.megnevezes ?? "").localeCompare(b.megnevezes ?? "", "hu");
   return { futo: sorok.filter((m) => m.allapot !== "lezart").sort((a, b) => (b.id === utolso) - (a.id === utolso) || nev(a, b)), lezart: sorok.filter((m) => m.allapot === "lezart").sort(nev) };
 }
