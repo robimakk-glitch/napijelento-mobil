@@ -1,6 +1,7 @@
 // src/pages/munkak/munkak.js – Munkák listája (készültség, vezetők, eredmény; költséghelyenként lenyitható), és a jóváhagyásra váró fiók üzenete
 import { gyuru } from "../../shared/components/gyuru.js";
 import { el } from "../../shared/components/elemek.js";
+import { mindigTeljes, mindigTeljesIr } from "../../shared/components/indito.js";
 import { monogramKor } from "../../shared/components/monogram.js";
 import { datumCim, szam } from "../../shared/nap/megjelenites.js";
 import { csoportok } from "../../shared/nap/munka_lista.js";
@@ -62,6 +63,19 @@ function csoportSor({ kulcs, munkak }, sorok, nyitva) {
   };
 }
 
+/** Kapcsoló a lista alján: a teljes indító videó naponta egyszer vagy minden megnyitáskor menjen. */
+function inditoKapcsolo() {
+  const reszlet = el("small", {}), gomb = el("button.indvalt", { type: "button", role: "switch", onclick() { mindigTeljesIr(!mindigTeljes()); mutat(); } },
+    el("span", {}, el("b", {}, "Mindig a teljes indító videó"), reszlet), el("span.kapcsolo", { "aria-hidden": "true" }));
+  const mutat = () => {
+    const be = mindigTeljes();
+    gomb.setAttribute("aria-checked", String(be));
+    reszlet.textContent = be ? "Minden megnyitáskor a hosszú videó megy" : "Naponta egyszer a hosszú, utána a rövid megy";
+  };
+  mutat();
+  return gomb;
+}
+
 /** A lista azonnal látszik; a számok külön kérésben jönnek, és a visszaadott `szamok(Map | null)` írja be őket. */
 export function munkakLap({ munkak, lezart = [], hir = null, nev, utolso, felbe = [], ma, nyit, napra, kilep, ora = new Date().getHours() }) {
   const nevek = new Map([...munkak, ...lezart].map((m) => [m.id, m.megnevezes || "(névtelen)"])), sorok = new Map(), fejek = [];
@@ -82,7 +96,7 @@ export function munkakLap({ munkak, lezart = [], hir = null, nev, utolso, felbe 
     elem: el("div.lap-munkak.kepes", {}, fejlec(koszones(nev, ora), `${munkak.length} futó munka`, kilep), el("div.kep", {}), el("main.tartalom", {},
       felbe.filter((p) => nevek.has(p.munka)).map((p) => el("button.felbe", { type: "button", onclick: () => napra(p) },
         el("b", {}, `Nem mentett nap: ${datumCim(p.datum, ma)}`), el("span", {}, nevek.get(p.munka)))),
-      hir && el(hir.rossz ? "div.figy" : "div.hir", { role: "status" }, hir.szoveg), uzenet, munkak.length ? kartyak : el("div.allapot", {}, "Nincs hozzád rendelt futó munka. Az építésvezető vagy a rendszergazda tud hozzáadni."), lezart.length > 0 && [zartFej, zartDoboz])),
+      hir && el(hir.rossz ? "div.figy" : "div.hir", { role: "status" }, hir.szoveg), uzenet, munkak.length ? kartyak : el("div.allapot", {}, "Nincs hozzád rendelt futó munka. Az építésvezető vagy a rendszergazda tud hozzáadni."), lezart.length > 0 && [zartFej, zartDoboz], inditoKapcsolo())),
     szamok(adat) {
       uzenet.hidden = Boolean(adat) || !(munkak.length || lezart.length);
       for (const [id, s] of sorok) s.tolt(adat?.get(id) ?? null);
