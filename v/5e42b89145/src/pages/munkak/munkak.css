@@ -34,6 +34,15 @@
 .lap-munkak .hir { background: #DDF3E8; color: #05603F; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 15px; overflow-wrap: anywhere; }
 .lap-munkak .zartfej { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; border: 0; background: none; font-weight: 700; text-align: left; padding: 0 10px 0 6px; }
 .lap-munkak .zartfej[aria-expanded="true"] .nyil { transform: rotate(90deg); }
+/* az indító videó kapcsolója a lista alján */
+.lap-munkak .indvalt { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-top: 6px; padding: 10px 6px; border: 0; border-top: 1px solid var(--vonal); background: none; text-align: left; }
+.lap-munkak .indvalt b { display: block; font-size: 15px; }
+.lap-munkak .indvalt small { display: block; font-size: 13px; color: var(--halvany); }
+.lap-munkak .indvalt .kapcsolo { flex: none; width: 48px; height: 28px; border-radius: 14px; background: var(--halvany); position: relative; }
+.lap-munkak .indvalt .kapcsolo::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.lap-munkak .indvalt[aria-checked="true"] .kapcsolo { background: var(--sav-kesz); }
+.lap-munkak .indvalt[aria-checked="true"] .kapcsolo::after { transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) { .lap-munkak .indvalt .kapcsolo::after { transition: none; } }
 /* lezárt munkák: gyűjtőmunkánként lenyitható sötét fejléc, alatta idővonal */
 .lap-munkak .jelmagyarazat { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 6px 10px; font-size: 13px; color: var(--halvany); }
 .lap-munkak .jelmagyarazat .pont { margin: 0; }
