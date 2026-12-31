@@ -1,5 +1,5 @@
 // src/shared/nap/ki.js
-// KI ÍRTA BE A NAPOT: monogram és szín, a gépi `ui_napi_megjegyzes` párja (`monogram`, `avatar_szin`, `nap_kik`).
+// KI ÍRTA BE A NAPOT: monogram és szín, a gépi `napi_kik` párja (`monogram`, `avatar_szin`, `nap_kik`).
 
 /** A régi „Nagy Béla (Kis János h.)” alakból csak az első név számít. */
 const alap = (nev) => String(nev ?? "").split(" (")[0].trim();

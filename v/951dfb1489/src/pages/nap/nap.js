@@ -42,7 +42,7 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
 
   const c = {
     olvasott, b, sz, datum, ma, alvValaszt, o: null, piszkos: false, uzenet: "", gyoker: null,
-    szuro: null, szuroVar: false,                                     // a Bevétel lap szűrője; minden megnyitáskor a naphoz illővel indul
+    szuro: null,                                                       // a Bevétel lap szűrője; minden megnyitáskor a naphoz illővel indul
     elozmeny: null,                                  // a többi nap mennyiségei; null: még tölt, "hiba": nem jött meg
     tetel: (id) => olvasott.tetelek.find((t) => t.id === id) ?? { id },
     savval: (kulcs, cim, ertek, tartalom) => sav(cim, ertek, tartalom, nyitva.has(kulcs), (nyit) => (nyit ? nyitva.add(kulcs) : nyitva.delete(kulcs))),
@@ -157,7 +157,7 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
     test.replaceChildren(el("div.elmentve", { role: "status" }, el("div.pipa", { "aria-hidden": "true" }, "✓"), cim, el("div", {}, `${datumCim(datum, ma)}: ${ft(c.o.eredmeny)} eredmény`),
       el("div", {}, "A gépi programban a következő szinkronnál jelenik meg."),
       artalan.length > 0 && el("div.figy", {}, `Nincs ára, ezért nem került fel: ${artalan.join(", ")}.`)));
-    lab.replaceChildren(el("button.mas", { type: "button", onclick: munkakhoz }, "Munkák"), el("button.fo", { type: "button", onclick: ujra }, "A nap megnyitása"));
+    lab.replaceChildren(el("button.mas", { type: "button", onclick: munkakhoz }, "Munkák"), el("button.fo", { type: "button", onclick: honapra }, "Havi nézet"));
     nav.hidden = true; savok.replaceChildren(); test.scrollTop = 0; ful = 0;
     cim.focus();
   }

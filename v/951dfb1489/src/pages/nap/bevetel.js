@@ -4,7 +4,7 @@ import { arFt, ft, szakaszok, szam } from "../../shared/nap/megjelenites.js";
 import { halk, hatraSzoveg, kesobbTulSzoveg, savReszek, szazalek } from "../../shared/nap/allas.js";
 import { egeszben, reszben } from "../../shared/nap/osszegek.js";
 import { tetelIr } from "../../shared/nap/szerkesztes.js";
-import { allasa, szurt, szuroIndul } from "../../shared/nap/szuro.js";
+import { allasa, kezdoSzuro, szurt } from "../../shared/nap/szuro.js";
 import { talal } from "../../shared/nap/szoveg.js";
 import { ujKvTetelLap } from "../../shared/components/uj_kv_tetel.js";
 import { cegSav, kiCsinalta } from "./ki_csinalta.js";
@@ -57,13 +57,12 @@ const URES = { beirt: "Erre a napra még nincs beírt tétel.", foly: "Nincs fol
 
 export function bevetelLap(c) {
   const { olvasott: { koltsegvetes } } = c, lista = el("div"), elok = new Set(koltsegvetes.map((t) => t.id));
-  szuroIndul(c, koltsegvetes);
+  c.szuro ??= kezdoSzuro(c);
   const nemJott = el("div.figy", { role: "status", hidden: c.elozmeny !== "hiba" }, "Most nem látszik, miből mennyi van hátra: nem jöttek meg a többi nap adatai. Beírni és menteni így is tudsz."
     + (c.alvValaszt && koltsegvetes.some(reszben) ? " Az sem látszik, legutóbb ki csinálta a részben kiadott tételt: azt most te állítsd be." : ""));
 
   /** Kevés találat nyitva, sok szakaszonként becsukva. A lista gépelés közben nem szűrődik újra, hogy ne tűnjön el a sor a kéz alól. */
   function szurve() {
-    if (!["beirt", "mind"].includes(c.szuro) && c.elozmeny === null) return [el("div.ures", { role: "status" }, "Betöltés…")];
     const talalt = szurt(c, koltsegvetes, c.szuro), torolt = talalt.filter((t) => !elok.has(t.id));
     if (!talalt.length) return [el("div.ures", {}, URES[c.szuro]), c.szuro !== "mind" && koltsegvetes.length > 0 && el("button.mas.teljes", { type: "button", onclick: () => valaszt("mind") }, "Teljes költségvetés")].filter(Boolean);
     const nyitva = talalt.length <= NYITVA;
@@ -84,7 +83,7 @@ export function bevetelLap(c) {
       ...(jo.length > LEGFELJEBB ? [el("div.ures", {}, `Még ${jo.length - LEGFELJEBB} találat van. Írj be többet a szűkítéshez.`)] : [])];
   }
   const rajzol = () => { lista.replaceChildren(...(keres() ? keresve() : szurve())); szuro.rajzol(); };
-  function valaszt(k) { c.szuro = k; c.szuroVar = false; kereso.value = ""; rajzol(); }
+  function valaszt(k) { c.szuro = k; kereso.value = ""; rajzol(); }
   const kereso = el("input.kereso", { type: "search", "aria-label": "Keresés a teljes költségvetésben", placeholder: "Keresés", value: c.keresett ?? "", oninput: rajzol });
   c.keresett = null;
   const szuro = szuroGomb(c, koltsegvetes, keres, valaszt);
@@ -95,13 +94,7 @@ export function bevetelLap(c) {
       kesz(t, uzenet) { if (!c.gyoker.isConnected) return; c.tetelFelveve(t); c.keresett = t.megnevezes; c.uzenet = `${uzenet} A mai mennyiséget lent írhatod be.`; c.bevetelre(); } });
     c.urlap = true; c.gyoker.append(lap); lap.showModal();
   }
-  let toltott = c.elozmeny === null;                 // a többi nap adata később jön: az állapotok csak akkor derülnek ki
-  c.figyel(nemJott, () => {
-    if (!toltott || c.elozmeny === null) return;
-    toltott = false; nemJott.hidden = c.elozmeny !== "hiba";
-    szuroIndul(c, koltsegvetes);
-    if (!keres() && c.szuro !== "beirt" && !lista.contains(document.activeElement)) rajzol(); else szuro.rajzol();
-  });
+  c.figyel(nemJott, () => { nemJott.hidden = c.elozmeny !== "hiba"; });      // a többi nap adata később jön; a sorok és a szűrő maguktól frissülnek
   rajzol();
   return [nemJott, el("div.keresosor", {}, kereso, szuro.gomb, el("button.uj-kv", { type: "button", "aria-haspopup": "dialog", "aria-label": "Új tétel a költségvetésbe", onclick: ujTetel }, "+ Új tétel")), lista];
 }

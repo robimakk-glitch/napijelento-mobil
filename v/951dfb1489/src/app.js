@@ -19,7 +19,7 @@ const ATTUNES = 450, VALTASRA = 2000;                  // ms
 const varj = (ms) => new Promise((k) => setTimeout(k, ms));
 const ma = () => datumSzoveg(new Date());
 let indito = document.querySelector(".indito"), inditoVege = null, atugrik = false;
-const felvetel = inditoNyit(indito, ma());
+const felvetel = inditoNyit(indito);
 let mozgas = null;                                   // ígéret: mikor tűnhet el az indító kép
 const mozgasIndul = () => (mozgas ??= felvetel.indul().catch((h) => { console.warn(h); return 0; }).then((hossz) => performance.now() + hossz));
 indito?.addEventListener("click", () => { atugrik = true; inditoVege?.(); });
