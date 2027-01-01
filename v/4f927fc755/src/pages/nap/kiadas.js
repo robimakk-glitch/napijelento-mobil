@@ -5,16 +5,19 @@ import { IDEGEN_SZOLG } from "../../shared/nap/osszegek.js";
 import * as Sz from "../../shared/nap/szerkesztes.js";
 import { brigadLap, letszam } from "./brigad.js";
 import { talal } from "../../shared/nap/szoveg.js";
+import { csereLap } from "./csere.js";
 import { beiroSor, nincs, pontok } from "./mezo.js";
 import { ujTetelLap } from "./uj_tetel.js";
 
 const ALAP_FUVAR = "Nyerges";                        // km-díj nélküli munkán a gépi lap is ezt az egyet kínálja
 
-/** `i`: a sor helye a napon, −1: még nincs rajta, az első beírás teszi fel. */
-function koltsegSora(c, minta, i) {
+const nyit = (c, l) => { c.gyoker.append(l); l.showModal(); };
+
+/** `i`: a sor helye a napon, −1: még nincs rajta, az első beírás teszi fel. `cserelheto`: a nevére koppintva más kerülhet a helyére. */
+function koltsegSora(c, minta, i, cserelheto = false) {
   const { sz } = c, sora = () => sz.nap.koltsegek[i], elso = i < 0 || i === Sz.elsoSor(sz.nap, minta.kategoria_id, minta.megnevezes);
   const sor = beiroSor(c, {
-    nev: minta.megnevezes, egyseg: sora()?.egyseg ?? minta.egyseg ?? "",
+    nev: minta.megnevezes, egyseg: sora()?.egyseg ?? minta.egyseg ?? "", csere: cserelheto ? () => nyit(c, csereLap(c, minta, i)) : null,
     ertek: () => sora()?.mennyiseg,
     ir: (v) => { Sz.koltsegIr(sz, i, minta, v); if (i < 0) i = Sz.elsoSor(sz.nap, minta.kategoria_id, minta.megnevezes); },
     alatta: () => {
@@ -64,13 +67,14 @@ function kategoria(c, k) {
   const { sz, b, o } = c, napi = sz.nap.koltsegek.map((r, i) => [r, i]).filter(([r]) => r.kategoria_id === k && !Sz.fuvarBont(r));
   const nevek = new Set(napi.map(([r]) => r.megnevezes)), lista = [];
   for (const m of b.mintak) if (m.kategoria_id === k && m.megnevezes && !nevek.has(m.megnevezes)) { nevek.add(m.megnevezes); lista.push(m); }
-  lista.sort((x, y) => Sz.nevSorrend(x.megnevezes, y.megnevezes));
+  const fix = Sz.allandok(sz, b.mintak, k), helye = (m) => sz.cserek.find((x) => x.kat === k && x.uj === m.megnevezes)?.regi ?? m.megnevezes;   // a cserélt a régi helyén áll
+  lista.sort((x, y) => Sz.nevSorrend(helye(x), helye(y)));
   const minta = (r) => b.mintak.find((m) => m.kategoria_id === k && m.megnevezes === r.megnevezes) ?? r;
-  const ki = [...(k === Sz.IDEGEN_FUVAR ? fuvarok(c) : []), ...napi.map(([r, i]) => koltsegSora(c, minta(r), i)),
-    ...lista.filter((m) => m.alap || m.friss).map((m) => koltsegSora(c, m, -1)),
+  const ki = [...(k === Sz.IDEGEN_FUVAR ? fuvarok(c) : []), ...napi.map(([r, i]) => koltsegSora(c, minta(r), i, Boolean(r.megnevezes))),
+    ...lista.filter((m) => fix.has(m.megnevezes) || m.friss).map((m) => koltsegSora(c, m, -1, fix.has(m.megnevezes))),
     ...(k === IDEGEN_SZOLG ? o.alvSorok.map((a) => el("div.sor", {}, el("div.nev", {}, a.tetel.megnevezes || "(névtelen)",
       el("small", {}, pontok(a.tetel.alvallalkozo || "Alvállalkozó", "a bevételből számolva", ft(a.dij)))), el("b", {}, `${szam(a.mennyiseg)} ${a.tetel.egyseg ?? ""}`))) : []),
-    tobbi(c, lista.filter((m) => !m.alap && !m.friss))].filter(Boolean);
+    tobbi(c, lista.filter((m) => !fix.has(m.megnevezes) && !m.friss))].filter(Boolean);
   return ki.length ? ki : [nincs()];
 }
 
@@ -90,13 +94,12 @@ function atvetel(c) {
 }
 
 export function kiadasLap(c) {
-  const nyit = (l) => { c.gyoker.append(l); l.showModal(); };
   const { sz } = c, felirat = () => letszam(sz.nap, c.b) || "Még senki nincs beírva";
   return [
     atvetel(c),
-    el("div.brigadsor", {}, el("button.brigad", { type: "button", onclick: () => nyit(brigadLap(c)) },
+    el("div.brigadsor", {}, el("button.brigad", { type: "button", onclick: () => nyit(c, brigadLap(c)) },
       el("div", {}, el("b", {}, "Brigád beosztás"), el("span", {}, felirat())), el("i", { "aria-hidden": "true" }, "›")),
-      el("button.uj-tetel", { type: "button", "aria-haspopup": "dialog", onclick: () => nyit(ujTetelLap(c)) }, "+ Új tétel")),
+      el("button.uj-tetel", { type: "button", "aria-haspopup": "dialog", onclick: () => nyit(c, ujTetelLap(c)) }, "+ Új tétel")),
     el("h2", {}, "Kiadások"),
     ...KATEGORIAK.map((cim, k) => {
       const osszeg = el("span"), kiir = () => { osszeg.textContent = c.o.kategoriak[k] ? ft(c.o.kategoriak[k]) : ""; };

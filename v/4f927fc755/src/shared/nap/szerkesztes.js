@@ -19,8 +19,8 @@ function kerek(v) {
 }
 const masol = (nap) => ({ tetelek: nap.tetelek.map((r) => ({ ...r })), koltsegek: nap.koltsegek.map((r) => ({ ...r })), brigad: nap.brigad.map((r) => ({ ...r })) });
 
-/** `alap`: a bérsorok állása a brigád első módosítása előtt (ld. `brigadIr`). `alv`: a kézi „Mi · Cég · Mindkettő” választások (`ki_csinalta.js`). */
-export const ujSzerkesztes = (eredeti, nap = eredeti, alap = [], alv = []) => ({ eredeti, nap: masol(nap), alap: new Map(alap), alv: new Map(alv) });
+/** `alap`: a bérsorok állása a brigád első módosítása előtt (ld. `brigadIr`). `alv`: a kézi „Mi · Cég · Mindkettő” választások (`ki_csinalta.js`). `cserek`: ld. `koltsegCsere`. */
+export const ujSzerkesztes = (eredeti, nap = eredeti, alap = [], alv = [], cserek = [], csereElott = []) => ({ eredeti, nap: masol(nap), alap: new Map(alap), alv: new Map(alv), cserek: [...cserek], csereElott: new Map(csereElott) });
 
 /** Beírt szöveg → szám: 0–1 milliárd, 3 tizedes, mint a gépi mező. Üres = 0, értelmezhetetlen = NaN (nem 0!). */
 export function szamBe(szoveg) {
@@ -61,7 +61,10 @@ function eredetije(sz, i) {
 }
 
 function sorIr(sz, i, minta, mennyiseg) {
-  if (i < 0) { sz.nap.koltsegek.push(koltsegSor(minta, mennyiseg)); return; }
+  if (i < 0) {                                       // csere után újra felvett tétel is a nap rögzített árát kapja, ha az egysége azóta is ugyanaz: a mező mellett az árlistáé áll
+    const regi = sz.eredeti.koltsegek.find((r) => azonos(minta.kategoria_id, minta.megnevezes)(r) && (r.egyseg || null) === (minta.egyseg || null));
+    sz.nap.koltsegek.push(regi && (regi.mennyiseg ?? 0) === mennyiseg ? { ...regi } : koltsegSor(minta, mennyiseg, regi)); return;
+  }
   const r = sz.nap.koltsegek[i], volt = eredetije(sz, i);
   if (volt && (volt.mennyiseg ?? 0) === mennyiseg) { sz.nap.koltsegek[i] = { ...volt }; return; }
   const egysegar = r.egysegar ?? (volt?.mennyiseg ? volt.ertek / volt.mennyiseg : minta.egysegar);
@@ -78,6 +81,68 @@ export function koltsegIr(sz, i, minta, mennyiseg) {
     if (regi === null) sz.alap.delete(kulcs); else sz.alap.set(kulcs, { menny: mennyiseg, regi });
   }
   sorIr(sz, i, minta, mennyiseg);
+}
+
+// ── Csere: más gép vagy tétel egy sor helyén (gépi `_alap_koveti_a_cseret`)
+const csoporte = (sz, kat) => sz.cserek.filter((x) => x.kat === kat);
+/** Az új napon magától megjelenő (`alap`) tételek nevei, a még nem mentett cserékkel. Ami közben lekerült az árlistáról, az nem vehet át helyet. */
+export function allandok(sz, mintak, kat) {
+  const elo = new Set(mintak.filter((m) => m.kategoria_id === kat).map((m) => m.megnevezes)), cserek = csoporte(sz, kat).filter((x) => elo.has(x.uj));
+  const ki = new Set(mintak.filter((m) => m.kategoria_id === kat && m.alap).map((m) => m.megnevezes));
+  for (const x of cserek) ki.delete(x.regi);
+  for (const x of cserek) ki.add(x.uj);
+  return ki;
+}
+const brigadbol = (nap, kat, nev) => nap.brigad.some((r) => azonos(kat, nev)(r) && beirt(r.ora));
+/** A brigád az első azonos nevű sorba ír: amíg óra van rajta, a sor nem cserélhető, mert a brigád visszahozná a régit. */
+export const brigadSora = (sz, i, kat, nev) => i === elsoSor(sz.nap, kat, nev) && brigadbol(sz.nap, kat, nev);
+/** Régi, importált sor: összege van, mennyisége nincs. Cserénél az összeg elveszne. */
+export const csakOsszeg = (sz, i) => i >= 0 && !beirt(sz.nap.koltsegek[i].mennyiseg) && beirt(sz.nap.koltsegek[i].ertek);
+const lancban = (sz, kat, nev) => (sz.csereElott.get(JSON.stringify([kat, nev]))?.lanc ?? []).map((x) => x.sor);
+/** Amire a `regiNev` cserélhető: az árlista minden sora, amibe ma még nincs beírva semmi. A már kint lévő üres állandó is, mint a gépen. */
+export function cserelhetok(sz, mintak, kat, regiNev) {
+  const foglalt = new Set(sz.nap.koltsegek.filter((r) => r.kategoria_id === kat && (beirt(r.mennyiseg) || beirt(r.ertek))).map((r) => r.megnevezes)), ki = new Map();
+  for (const m of [...mintak, ...lancban(sz, kat, regiNev)]) {        // amiről most cseréltek, arra akkor is vissza lehet, ha már nincs az árlistán
+    if (m.kategoria_id !== kat || !m.megnevezes || m.megnevezes === regiNev || ki.has(m.megnevezes) || foglalt.has(m.megnevezes) || fuvarBont(m) || brigadbol(sz.nap, kat, m.megnevezes)) continue;
+    ki.set(m.megnevezes, m);
+  }
+  return [...ki.values()].sort((a, b) => nevSorrend(a.megnevezes, b.megnevezes));
+}
+/** Beírt mennyiség nem kerülhet ár nélküli tételre: mentéskor a sor kimaradna, és a mennyiség elveszne. */
+export const arHianya = (sz, i, uj) => i >= 0 && beirt(sz.nap.koltsegek[i].mennyiseg) && !uj.egysegar && !sz.eredeti.koltsegek.find(azonos(uj.kategoria_id, uj.megnevezes))?.egysegar
+  && !lancban(sz, uj.kategoria_id, sz.nap.koltsegek[i].megnevezes).some((r) => r.megnevezes === uj.megnevezes && r.mennyiseg && (r.egysegar || r.ertek));
+/**
+ * Az `i.` sor (−1: még üres, állandó tétel) helyére `uj` kerül, mai áron; a beírt mennyiség marad, óra és nap között átszámolva.
+ * Állandó tételnél a csere megjegyzendő (`cserek`): a nap mentése után az árlistán is átkerül a jel. Egyszeri tételnél csak a nap változik. Hamis, ha a csere nem lehetséges (`arHianya`, `csakOsszeg`).
+ */
+export function koltsegCsere(sz, i, regi, uj, mintak, datum) {
+  const { kategoria_id: kat, megnevezes: regiNev } = regi, ujNev = uj.megnevezes, r = sz.nap.koltsegek[i], eredeti = sz.eredeti.koltsegek.find(azonos(kat, ujNev));
+  if (arHianya(sz, i, uj) || csakOsszeg(sz, i)) return false;
+  const elo = (nev) => mintak.some(azonos(kat, nev));
+  sz.cserek = sz.cserek.filter((x) => x.kat !== kat || elo(x.uj));      // ami közben lekerült az árlistáról, annak a cseréje sem él
+  if (allandok(sz, mintak, kat).has(regiNev)) {
+    // láncban az első és az utolsó számít, a visszacserélt nem csere; ha a cél amúgy is állandó volt, az a saját jogán marad (mint a gépen a két külön sor)
+    const volt = csoporte(sz, kat).filter((x) => x.uj === regiNev).at(-1), jegyzet = { kat, regi: volt?.regi ?? regiNev, uj: ujNev };
+    sz.cserek = [...sz.cserek.filter((x) => x !== volt), ...(jegyzet.regi === ujNev ? [] : [jegyzet])];
+  }
+  const kulcs = (nev) => JSON.stringify([kat, nev]), alap = sz.alap.get(kulcs(regiNev));
+  for (const nev of [regiNev, ujNev]) sz.alap.delete(kulcs(nev));
+  if (i < 0) return true;
+  // `csereElott`: amíg a mennyiséget nem írják át, a lánc minden korábbi sora betűre visszahozható, és az átszámolás is az elsőből indul
+  const elozo = sz.csereElott.get(kulcs(regiNev)), lanc = [...(elozo && Object.is(elozo.mennyiseg, r.mennyiseg) ? elozo.lanc : []), { sor: r, alap }];
+  sz.csereElott.delete(kulcs(regiNev));
+  const vissza = lanc.findIndex((x) => x.sor.megnevezes === ujNev), me = eredeti?.egyseg || uj.egyseg, { sor: elso } = lanc[0];
+  const idos = (e) => ["óra", "nap"].includes(String(e ?? "").trim().toLowerCase());
+  const mennyiseg = idos(elso.egyseg) && idos(me) ? atszamol(elso.mennyiseg, elso.egyseg, me, alapOra(datum)) : r.mennyiseg;
+  let sor = eredeti && (eredeti.mennyiseg ?? 0) === mennyiseg ? { ...eredeti } : koltsegSor(uj, mennyiseg, eredeti);
+  if (vissza >= 0) {
+    sor = { ...lanc[vissza].sor };
+    if (lanc[vissza].alap) sz.alap.set(kulcs(ujNev), lanc[vissza].alap);
+  }
+  const marad = vissza >= 0 ? lanc.slice(0, vissza) : lanc;
+  if (marad.length) sz.csereElott.set(kulcs(ujNev), { mennyiseg: sor.mennyiseg, lanc: marad }); else sz.csereElott.delete(kulcs(ujNev));
+  sz.nap.koltsegek = sz.nap.koltsegek.map((x, j) => (j === i ? sor : x)).filter((x, j) => j === i || !azonos(kat, ujNev)(x));   // a kiürített régi sora nem maradhat mellette
+  return true;
 }
 
 /** Akit nem lehet elszámolni: van mennyisége, de nincs ára. Az ilyen új sor nem kerülne fel, ezért szólni kell róla. */
@@ -264,6 +329,6 @@ export function hibasSorok(sz, tetelNev) {
     ...sz.nap.koltsegek.filter((r) => rossz(r.mennyiseg)).map((r) => r.megnevezes)];
 }
 export function valtozott(sz, nevek) {
-  if (hibasSorok(sz, String).length) return true;
+  if (hibasSorok(sz, String).length || sz.cserek.length) return true;
   return napSzoveg(tisztitott(sz.nap, sz.eredeti), nevek) !== napSzoveg(masol(sz.eredeti), nevek);
 }

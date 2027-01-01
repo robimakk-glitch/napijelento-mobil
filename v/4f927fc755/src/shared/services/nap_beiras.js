@@ -46,6 +46,34 @@ export async function mintaFelvesz(kapcsolat, munka, sor) {
   return van;
 }
 
+/**
+ * A nap cseréi az árlistán: az új tétel kapja meg a jelet, hogy új napon magától megjelenik, a régi elveszti (gépi `_alap_koveti_a_cseret`).
+ * Előbb az új kap, csak utána veszít a régi: félbeszakadva inkább mindkettő látszik, mint egyik sem. Ismételhető: ami már jó, ahhoz nem nyúl.
+ * Csak ez az egy oszlop megy, a látott bélyeghez kötve. Visszaadja azok nevét, amelyek közben lekerültek az árlistáról: ott a régi marad.
+ */
+export async function cserekIr(kapcsolat, munka, cserek) {
+  const m = `munka_id=eq.${encodeURIComponent(munka)}`, kimaradt = [];
+  const olvas = () => lapozva(kapcsolat, `koltseg_minta?${m}&torolve=is.null&select=id,kategoria_id,megnevezes,alap,modositva`);
+  const sora = (mintak, kat, nev) => mintak.find((r) => r.kategoria_id === kat && r.megnevezes === nev);
+  let mintak = await olvas();
+  async function jel(kat, nev, alap) {
+    for (let kor = 0; kor < 4; kor++) {
+      const r = sora(mintak, kat, nev);
+      if (!r) return false;
+      if (Boolean(r.alap) === alap) return true;
+      const belyeg = new Date(Math.max(Date.now(), (Date.parse(r.modositva) || 0) + 2)).toISOString();     // biztosan későbbi a látottnál
+      const sorok = await kapcsolat.modosit(`koltseg_minta?id=eq.${encodeURIComponent(r.id)}&${m}&modositva=eq.${encodeURIComponent(r.modositva)}&torolve=is.null&select=id,alap`, { alap, modositva: belyeg });
+      if (sorok?.length) { r.alap = alap; return true; }
+      mintak = await olvas();                        // közben más írta át a sort: frissen újra
+    }
+    throw new SzerverHiba("szerver", "Az árlistát most nem tudtam átírni.");
+  }
+  const jok = [];
+  for (const x of cserek) if (await jel(x.kat, x.uj, true)) jok.push(x); else kimaradt.push(x.uj);
+  for (const x of jok) if (!jok.some((y) => y.kat === x.kat && y.uj === x.regi)) await jel(x.kat, x.regi, false);
+  return kimaradt;
+}
+
 /** A TÖBBI nap beírt mennyiségei tételenként, dátum szerint: Map(tétel → [[dátum, mennyiség], …]). Ebből látszik, mennyi van hátra. */
 export async function elozmenyOlvas(kapcsolat, munka, datum) {
   const sorok = await lapozva(kapcsolat, `napi_tetel?munka_id=eq.${encodeURIComponent(munka)}&select=tetel_id,datum,mennyiseg`), ki = new Map();

@@ -16,7 +16,7 @@ export function visszatolt(olvasott, p, datum, alvValaszt) {
   const latott = friss && Object.fromEntries(Object.entries({ ...friss, ...p.alvLatott, ...mienk?.p_alv_latott, ...mienk?.p_alv }).filter(([id]) => id in friss));
   const idk = new Set([...p.nap.tetelek, ...p.eredeti.tetelek].map((r) => r.tetel_id));
   const masCeg = Object.entries(latott ?? {}).some(([id, v]) => idk.has(id) && !azonosResz(v, friss[id]));
-  const sz = (alap, nap = p.nap) => ujSzerkesztes(alap, nap, p.alap, (p.alv ?? []).filter(([id]) => friss && id in friss));
+  const sz = (alap, nap = p.nap) => ujSzerkesztes(alap, nap, p.alap, (p.alv ?? []).filter(([id]) => friss && id in friss), p.cserek, p.csereElott);
   if ((kozben && !mienk) || masCeg) {
     // Csak a cég része más: a fejlécben álló név nem feltétlenül azé, aki átírta, ezért nem nevezzük meg.
     return { olvasott: { ...olvasott, fejlec: p.fejlec, nap: p.eredeti, alvLatott: latott }, sz: sz(p.eredeti), fuggok: p.fuggok, utkozes: kozben && !mienk ? olvasott.fejlec ?? {} : {} };

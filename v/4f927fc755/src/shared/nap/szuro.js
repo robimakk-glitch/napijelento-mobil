@@ -28,19 +28,8 @@ export function szuroDb(c, koltsegvetes) {
   return van ? db : { ...db, foly: null, nem: null, kesz: null, tul: null };
 }
 
-/** Beállítja a kezdő szűrőt. Amíg a többi nap adata nincs meg, csak ideiglenes (`c.szuroVar`): utána, akár másik fülről visszatérve, újra dől el. */
-export function szuroIndul(c, koltsegvetes) {
-  if (c.szuro !== null && !c.szuroVar) return;
-  c.szuro = kezdoSzuro(c, koltsegvetes);
-  c.szuroVar = c.szuro === "foly" && c.elozmeny === null;
-}
-
-/** Megnyitáskor: kitöltött napon a beírt, üresen a folyamatban lévő tételek; ha ilyen nincs vagy nem tudható, a teljes költségvetés. */
-export function kezdoSzuro(c, koltsegvetes) {
-  if (beirtak(c.sz.eredeti).length || beirtak(c.sz.nap).length) return "beirt";
-  if (c.elozmeny === null) return "foly";            // még tölt: a lap addig vár vele
-  return szuroDb(c, koltsegvetes).foly ? "foly" : "mind";
-}
+/** Megnyitáskor: ahol már van beírt tétel, ott az látszik, új napon a teljes költségvetés (a felhasználó kérése). */
+export const kezdoSzuro = (c) => (beirtak(c.sz.eredeti).length || beirtak(c.sz.nap).length ? "beirt" : "mind");
 
 export function szurt(c, koltsegvetes, szuro) {
   if (szuro === "mind") return koltsegvetes;

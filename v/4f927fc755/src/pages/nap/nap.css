@@ -47,6 +47,14 @@
 .lap-nap .allas.tul b, .lap-nap .allas.tul .jelzes { color: var(--veszteseg); }
 .lap-nap .sor > b { flex: none; white-space: nowrap; }
 .lap-nap .nev { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lap-nap button.nev { position: relative; min-height: 44px; border: 0; background: none; padding: 0; text-align: left; }
+.lap-nap .csere-sor { display: block; width: 100%; min-height: 56px; border: 0; border-top: 1px solid var(--vonal); background: none; text-align: left; padding: 8px 12px; overflow-wrap: anywhere; }
+.lap-nap .csere-sor:first-child { border-top: 0; }
+.lap-nap .csere-sor:disabled { color: var(--halvany); cursor: default; }
+.lap-nap .csere-sor small { display: block; font-size: 13px; color: var(--halvany); }
+.lap-nap .csere-tipp { margin-bottom: 10px; }
+.lap-nap .lapka > .mas { flex: none; }
+.lap-nap .lapka .kartya { margin: 0; }
 .lap-nap .nev small { display: block; font-size: 13px; color: var(--halvany); }
 .lap-nap .szam { flex: none; width: 88px; height: 44px; text-align: right; border: 1px solid var(--keret); border-radius: 8px; padding: 0 8px; font-weight: 700; background: var(--lap); }
 .lap-nap .szam.hibas { border: 2px solid var(--veszteseg); background: var(--piros-halvany); }

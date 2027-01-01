@@ -9,7 +9,7 @@ import { datumCim, eltol, ft, jo } from "../../shared/nap/megjelenites.js";
 import { napOsszegek } from "../../shared/nap/osszegek.js";
 import { arNelkul, hibasSorok, valtozott } from "../../shared/nap/szerkesztes.js";
 import { visszatolt } from "../../shared/nap/visszatolt.js";
-import { beirasOlvas, elozmenyOlvas, mintaFelvesz, napMent } from "../../shared/services/nap_beiras.js";
+import { beirasOlvas, cserekIr, elozmenyOlvas, mintaFelvesz, napMent } from "../../shared/services/nap_beiras.js";
 import { tetelFelvesz } from "../../shared/services/koltsegvetes.js";
 import { SzerverHiba } from "../../shared/services/kapcsolat.js";
 import { kikOlvas } from "../../shared/services/ki.js";
@@ -42,7 +42,7 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
 
   const c = {
     olvasott, b, sz, datum, ma, alvValaszt, o: null, piszkos: false, uzenet: "", gyoker: null,
-    szuro: null, szuroVar: false,                                     // a Bevétel lap szűrője; minden megnyitáskor a naphoz illővel indul
+    szuro: null,                                                       // a Bevétel lap szűrője; minden megnyitáskor a naphoz illővel indul
     elozmeny: null,                                  // a többi nap mennyiségei; null: még tölt, "hiba": nem jött meg
     tetel: (id) => olvasott.tetelek.find((t) => t.id === id) ?? { id },
     savval: (kulcs, cim, ertek, tartalom) => sav(cim, ertek, tartalom, nyitva.has(kulcs), (nyit) => (nyit ? nyitva.add(kulcs) : nyitva.delete(kulcs))),
@@ -80,7 +80,7 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
     if (kesz || kapcsolat.idegen()) return;          // más lépett be vagy kiléptek: az adat itt nem maradhat
     const atvesz = !gazda;                           // az első sikeres írásig ez a frissen megnyitott lap veszi át a napot
     mase = !atvesz && piszkozat.mase(ki, munka, datum, iro);
-    tarHiba = c.piszkos && !piszkozat.ment(ki, munka, datum, iro, { fejlec: olvasott.fejlec, eredeti: sz.eredeti, nap: sz.nap, alap: [...sz.alap], alv: [...sz.alv], alvLatott: olvasott.alvLatott, fuggok }, atvesz);
+    tarHiba = c.piszkos && !piszkozat.ment(ki, munka, datum, iro, { fejlec: olvasott.fejlec, eredeti: sz.eredeti, nap: sz.nap, alap: [...sz.alap], alv: [...sz.alv], alvLatott: olvasott.alvLatott, cserek: sz.cserek, csereElott: [...sz.csereElott], fuggok }, atvesz);
     if (!c.piszkos) piszkozat.torol(ki, munka, datum, iro, atvesz);
     gazda ||= !tarHiba;
     savok.replaceChildren(...[
@@ -128,17 +128,21 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
         const latott = c.o.kiadas;
         if (alvValaszt && c.elozmeny === null) await multbol;      // új napon a legutóbbi választás a többi napból jön
         if (c.o.kiadas !== latott) return { allapot: "nem_ment", ok_kod: "alv_megjott" };
-        return napMent(kapcsolat, { munka, datum, olvasott, uj: sz.nap, alv: alvMost(), kiNev }, fuggok, () => {
+        const e = await napMent(kapcsolat, { munka, datum, olvasott, uj: sz.nap, alv: alvMost(), kiNev }, fuggok, () => {
           megorzes();                                // otthagyott lap ne küldjön, ha a napot már egy újabb lap írja: az ütközne vele
           if (mase) throw new SzerverHiba("szerver", "Ezt a napot egy másik lapon írod tovább.");
         });
+        // A cserék csak a nap UTÁN mennek: félbeszakadva a piszkozat még őrzi őket. Ha csak csere volt, a napon nincs mit menteni.
+        const csakCsere = e.ok_kod === "valtozatlan" && !fuggok.length && !arNelkul(sz).length;
+        if (csakCsere) { megorzes(); if (mase) throw new SzerverHiba("szerver", "Ezt a napot egy másik lapon írod tovább."); }
+        return sz.cserek.length && (e.allapot === "mentve" || csakCsere) ? { allapot: "mentve", csakCsere, csere: await cserel() } : e;
       });
     } catch (hiba) {
       eredmeny = { hiba };
     } finally {
       ment = false; keret.inert = false; mentGomb.textContent = "Mentés";
     }
-    if (eredmeny.allapot === "mentve") { kesz = true; piszkozat.torol(ki, munka, datum, iro); return elmentve(); }
+    if (eredmeny.allapot === "mentve") { kesz = true; if (!eredmeny.csere?.ujra) piszkozat.torol(ki, munka, datum, iro); return elmentve(eredmeny); }
     szamol(); megorzes();
     if (eredmeny.hiba) {
       console.error(eredmeny.hiba);
@@ -151,13 +155,40 @@ export async function napLap({ kapcsolat, piszkozat, ervenyes, kiNev, munka, dat
     if (eredmeny.ok_kod === "valtozatlan" && fuggok.length) return uzen("A nap most nem változott, de egy korábbi mentésedre nem jött válasz. Ha a napot így jónak látod, vesd el a beírást lent.");
     uzen(NEM_MENT[eredmeny.ok_kod] ?? "Nem sikerült menteni.");
   }
-  function elmentve() {
+  /** A cserék az árlistára. A nap ekkor már fent van, ezért hibánál nem dob, hanem visszaadja a kiírandó mondatot és azt, hogy érdemes-e ismételni. */
+  async function cserel() {
+    try {
+      const kimaradt = await cserekIr(kapcsolat, munka, sz.cserek);
+      return kimaradt.length ? { szoveg: `A csere csak erre a napra érvényes, mert közben lekerült az árlistáról: ${kimaradt.join(", ")}.` } : null;
+    } catch (hiba) {
+      console.error(hiba);
+      return { ujra: true, szoveg: `${hiba.kod ? hiba.message : "Váratlan hiba történt."} A csere a következő napokra még nem ment át. Ha most továbblépsz, később ezt a napot megnyitva és elmentve pótolhatod.` };
+    }
+  }
+  /** A csere hibája a mentés utáni lapon, újrapróbálással. */
+  function csereDoboz(gond) {
+    const doboz = el("div.figy", { role: "alert" });
+    const mutat = (g) => {
+      if (!g) return doboz.replaceChildren("A csere a következő napokra is átment.");
+      doboz.replaceChildren(...[g.szoveg, g.ujra && el("button.mas", { type: "button", onclick: async (ev) => {
+        if (ment) return;
+        ment = true; ev.target.disabled = true; ev.target.textContent = "Folyamatban…";
+        const v = await kapcsolat.kozben(cserel);
+        ment = false; if (!v?.ujra) piszkozat.torol(ki, munka, datum, iro);
+        mutat(v);
+      } }, "Csere újra")].filter(Boolean));
+    };
+    mutat(gond);
+    return doboz;
+  }
+  function elmentve({ csakCsere = false, csere = null } = {}) {
     const artalan = arNelkul(sz);
-    const cim = el("h2", { tabindex: "-1" }, "A nap elmentve");
+    const cim = el("h2", { tabindex: "-1" }, csakCsere ? (csere ? "A nap nem változott" : "A csere elmentve") : "A nap elmentve");
     test.replaceChildren(el("div.elmentve", { role: "status" }, el("div.pipa", { "aria-hidden": "true" }, "✓"), cim, el("div", {}, `${datumCim(datum, ma)}: ${ft(c.o.eredmeny)} eredmény`),
       el("div", {}, "A gépi programban a következő szinkronnál jelenik meg."),
+      csere && csereDoboz(csere),
       artalan.length > 0 && el("div.figy", {}, `Nincs ára, ezért nem került fel: ${artalan.join(", ")}.`)));
-    lab.replaceChildren(el("button.mas", { type: "button", onclick: munkakhoz }, "Munkák"), el("button.fo", { type: "button", onclick: ujra }, "A nap megnyitása"));
+    lab.replaceChildren(el("button.mas", { type: "button", onclick: munkakhoz }, "Munkák"), el("button.fo", { type: "button", onclick: honapra }, "Havi nézet"));
     nav.hidden = true; savok.replaceChildren(); test.scrollTop = 0; ful = 0;
     cim.focus();
   }

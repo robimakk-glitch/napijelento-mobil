@@ -21,11 +21,11 @@ export function szamMezo(c, { ertek, ir, nev }) {
   return m;
 }
 
-/** `alatta()`: az apró sor szövege, minden változáskor újraszámolva. */
-export function beiroSor(c, { nev, alatta, egyseg, ...mezo }) {
+/** `alatta()`: az apró sor szövege, minden változáskor újraszámolva. `csere()`: a névre koppintva fut le; enélkül a név sima szöveg. */
+export function beiroSor(c, { nev, alatta, egyseg, csere = null, ...mezo }) {
   const apro = el("small", {}, alatta());
   c.figyel(apro, () => { apro.textContent = alatta(); });
-  return el("div.sor", {}, el("div.nev", {}, nev || "(névtelen)", apro), szamMezo(c, { nev: [nev || "névtelen", egyseg].filter(Boolean).join(", "), ...mezo }), el("span.egyseg", {}, egyseg));
+  return el("div.sor", {}, el(csere ? "button.nev" : "div.nev", csere ? { type: "button", "aria-haspopup": "dialog", onclick: csere } : {}, nev || "(névtelen)", apro, csere && el("span.csak-olvasonak", {}, "Csere")), szamMezo(c, { nev: [nev || "névtelen", egyseg].filter(Boolean).join(", "), ...mezo }), el("span.egyseg", {}, egyseg));
 }
 
 export const pontok = (...reszek) => reszek.filter(Boolean).join(" · ");
